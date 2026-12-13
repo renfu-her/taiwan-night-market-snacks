@@ -27,9 +27,17 @@ v0.2 is playable and feature-complete for its current scope:
 - Synthesized music and sound effects (Web Audio, no audio files)
 - Touch controls on mobile
 
-The playable v0.2 build currently lives as a hosted web artifact in Muse.
-This repository documents the game, how it was built, and its actual status;
-the v0.2 game code itself is not committed here yet.
+The playable v0.2 build lives in this repository as a single self-contained
+file, `index.html` (exported from the hosted web artifact in Muse where the
+game was developed). To play it, open `index.html` in a browser, or serve
+this folder with any static file server, for example:
+
+```sh
+python3 -m http.server 8000
+# then open http://localhost:8000/
+```
+
+No build step and no dependencies are needed.
 
 ## Levels and bosses
 

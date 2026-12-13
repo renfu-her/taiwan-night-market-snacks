@@ -1,0 +1,2347 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>臺灣夜市橫向捲軸</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    min-height: 100dvh;
+    background: radial-gradient(120% 90% at 50% 0%, #1b2148 0%, #0b0e26 55%, #060818 100%);
+    color: #ffe9c4;
+    font-family: "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 10px; padding: 14px 12px calc(14px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    overflow-x: hidden;
+    user-select: none; -webkit-user-select: none;
+  }
+  .frame {
+    position: relative;
+    width: min(800px, 100%, calc((100dvh - 152px) * 16 / 9));
+    aspect-ratio: 16 / 9;
+    margin-inline: auto;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 0 0 3px #3a2b18, 0 0 0 6px #141021, 0 18px 50px rgba(0,0,0,.65), 0 0 42px rgba(255,150,50,.18);
+    background: #101736;
+    touch-action: none;
+  }
+  canvas {
+    display: block; width: 100%; height: 100%;
+    image-rendering: pixelated; image-rendering: crisp-edges;
+  }
+  .mute {
+    position: absolute; top: 10px; right: 10px; z-index: 8;
+    min-height: 38px; min-width: 76px; padding: 7px 14px;
+    border-radius: 999px; border: 2px solid rgba(255,190,90,.85);
+    background: rgba(24,14,8,.72); color: #ffd98a;
+    font: 700 14px/1 inherit; cursor: pointer;
+  }
+  .mute:active { transform: scale(.96); }
+  .touch { position: absolute; inset: auto 0 0 0; z-index: 5; display: flex; justify-content: space-between; padding: 0 12px 12px; pointer-events: none; }
+  .frame.overlayState .touch, .frame.endingState .touch { display: none; }
+  .touch .group { display: flex; gap: 10px; }
+  .tbtn {
+    pointer-events: auto;
+    width: 58px; height: 58px; border-radius: 50%;
+    border: 2px solid rgba(255,205,120,.6);
+    background: rgba(20,12,20,.34); color: #ffe2a8;
+    font-size: 22px; line-height: 1; cursor: pointer;
+    display: grid; place-items: center; touch-action: none;
+  }
+  .tbtn.on { background: rgba(255,140,50,.75); color: #fff7e6; }
+  .tbtn.atk { font-size: 20px; font-weight: 800; color: #ffb3c8; border-color: rgba(255,150,180,.65); }
+  /* 完成對話框下緣在畫面高度 180/270 ≈ 66.7% 處；按鈕置中放在它正下方、框內 */
+  .endingBtns {
+    position: absolute; left: 50%; top: calc(66.7% + 10px);
+    transform: translateX(-50%); z-index: 6;
+    display: none; gap: 10px; align-items: center; justify-content: center;
+    max-width: 96%;
+  }
+  .endingBtns.show { display: flex; }
+  .restart, .endingMenu {
+    min-height: 46px; padding: 11px 26px; border-radius: 999px;
+    border: 2px solid #ffd98a; background: #b8321f; color: #fff3d6;
+    font: 800 17px/1 inherit; cursor: pointer;
+    box-shadow: 0 6px 20px rgba(0,0,0,.5);
+    white-space: nowrap;
+  }
+  .endingMenu { background: rgba(30,16,28,.92); color: #ffe9c4; display: none; }
+  .endingMenu.show { display: block; }
+  .restart:active, .endingMenu:active { transform: scale(.97); }
+  /* 主選單 / 暫停選單 */
+  .overlay {
+    position: absolute; inset: 0; z-index: 7;
+    display: none; align-items: center; justify-content: center;
+    background: rgba(8,6,20,.52); padding: 10px;
+  }
+  .overlay.show { display: flex; }
+  .panel {
+    background: rgba(30,16,28,.96);
+    border: 3px solid #ffd98a; border-radius: 16px;
+    padding: 16px 28px 14px; text-align: center;
+    box-shadow: 0 14px 44px rgba(0,0,0,.65);
+    max-width: 94%; max-height: 96%; overflow-y: auto;
+  }
+  .panel h1 {
+    margin: 0 0 2px; color: #ffe9b8; letter-spacing: 2px;
+    font-size: clamp(21px, 4.6vw, 38px); line-height: 1.25;
+    text-shadow: 0 3px 0 #571d10;
+  }
+  .panel h2 { margin: 0 0 12px; color: #ffe9b8; font-size: clamp(20px, 4vw, 30px); letter-spacing: 4px; }
+  .sub { margin: 0 0 12px; color: #ffd166; font-weight: 700; font-size: clamp(12px, 2vw, 15px); }
+  .modeRow { display: flex; gap: 12px; justify-content: center; margin-bottom: 12px; }
+  .modeBtn {
+    min-width: 124px; padding: 9px 14px; border-radius: 12px; cursor: pointer;
+    border: 2px solid rgba(255,217,138,.5);
+    background: rgba(255,255,255,.06); color: #ffe9c4;
+    font: 800 19px/1.2 inherit;
+  }
+  .modeBtn small { display: block; margin-top: 3px; font-size: 11px; font-weight: 600; color: #cfd4ff; }
+  .modeBtn.sel {
+    background: #b8321f; border-color: #ffd98a; color: #fff3d6;
+    box-shadow: 0 0 0 2px rgba(255,217,138,.4), 0 6px 18px rgba(0,0,0,.45);
+  }
+  .modeBtn.sel small { color: #ffe9b8; }
+  .bigBtn {
+    min-height: 48px; padding: 12px 42px; border-radius: 999px; cursor: pointer;
+    border: 2px solid #ffd98a; background: #2e7d6b; color: #fff7e6;
+    font: 800 19px/1 inherit; box-shadow: 0 6px 20px rgba(0,0,0,.5);
+  }
+  .bigBtn:active { transform: scale(.97); }
+  .menuBtns { display: flex; flex-direction: column; gap: 10px; align-items: stretch; min-width: 230px; }
+  .pbtn {
+    min-height: 46px; padding: 11px 22px; border-radius: 999px; cursor: pointer;
+    border: 2px solid rgba(255,217,138,.55);
+    background: rgba(255,255,255,.06); color: #ffe9c4;
+    font: 800 17px/1 inherit; white-space: nowrap;
+  }
+  .pbtn.sel { background: #b8321f; border-color: #ffd98a; color: #fff3d6; box-shadow: 0 0 0 2px rgba(255,217,138,.4); }
+  .autoRow { display: flex; gap: 8px; justify-content: center; align-items: center; margin-bottom: 12px; }
+  .autoRow .autoLabel { font-size: 13px; font-weight: 800; color: #ffd98a; }
+  .autoBtn {
+    min-height: 36px; padding: 7px 16px; border-radius: 999px; cursor: pointer;
+    border: 2px solid rgba(255,217,138,.5);
+    background: rgba(255,255,255,.06); color: #ffe9c4;
+    font: 800 14px/1 inherit;
+  }
+  .autoBtn.sel { background: #2e7d6b; border-color: #7ae0c3; color: #eafff6; box-shadow: 0 0 0 2px rgba(122,224,195,.35); }
+  .controls { margin: 10px 0 0; font-size: 12px; line-height: 1.7; color: #cfd4ff; }
+  .controls b { color: #ffd98a; }
+  .hint { margin: 0; text-align: center; font-size: 14px; line-height: 1.6; color: #cfd4ff; max-width: 800px; }
+  .hint b { color: #ffd98a; }
+  @media (max-width: 560px) {
+    body { justify-content: flex-start; padding-top: 10px; }
+    .tbtn { width: 48px; height: 48px; font-size: 19px; }
+    .touch { padding: 0 8px 8px; }
+    .touch .group { gap: 8px; }
+    .hint { font-size: 13px; }
+    .endingBtns { top: calc(66.7% + 7px); gap: 8px; }
+    .restart, .endingMenu { min-height: 36px; padding: 8px 18px; font-size: 15px; }
+    .panel { padding: 6px 12px 6px; border-width: 2px; max-width: 92%; }
+    #menuOverlay .controls { display: none; }
+    .panel h1 { font-size: 18px; letter-spacing: 1px; margin-bottom: 0; }
+    .sub { display: none; }
+    .modeRow { margin: 5px 0 5px; gap: 8px; }
+    .modeBtn { min-width: 100px; padding: 5px 10px; font-size: 15px; }
+    .modeBtn small { display: none; }
+    .bigBtn { min-height: 32px; padding: 6px 30px; font-size: 16px; }
+    .controls { font-size: 11px; margin-top: 7px; line-height: 1.55; }
+    .menuBtns { display: grid; grid-template-columns: 1fr 1fr; min-width: 0; width: min(302px, 84vw); gap: 6px; }
+    .pbtn { min-height: 32px; padding: 6px 6px; font-size: 13px; white-space: normal; }
+    #toMenuBtn { grid-column: 1 / -1; }
+    .panel h2 { font-size: 20px; margin-bottom: 6px; }
+    #pauseOverlay .controls { display: none; }
+    .autoRow { margin-bottom: 5px; gap: 6px; }
+    .autoBtn { min-height: 27px; padding: 4px 11px; font-size: 12px; }
+    .autoRow .autoLabel { font-size: 12px; }
+    .panel h2 { margin-bottom: 8px; }
+  }
+</style>
+</head>
+<body>
+  <div class="frame overlayState" id="frame">
+    <canvas id="game" width="800" height="450" aria-label="臺灣夜市橫向捲軸遊戲畫面"></canvas>
+    <button class="mute" id="muteBtn" type="button" aria-label="切換音樂">🔊 音樂</button>
+    <div class="touch" aria-hidden="false">
+      <div class="group">
+        <button class="tbtn" id="btnLeft" type="button" aria-label="1P 向左移動">◀</button>
+        <button class="tbtn" id="btnRight" type="button" aria-label="1P 向右移動">▶</button>
+      </div>
+      <div class="group">
+        <button class="tbtn atk" id="btnAttack" type="button" aria-label="1P 攻擊">攻</button>
+        <button class="tbtn" id="btnJump" type="button" aria-label="1P 跳躍">⬆</button>
+      </div>
+    </div>
+    <div class="endingBtns" id="endingBtns">
+      <button class="restart" id="restartBtn" type="button">再逛一次</button>
+      <button class="endingMenu" id="endingMenuBtn" type="button">回主選單</button>
+    </div>
+
+    <div class="overlay show" id="menuOverlay">
+      <div class="panel" role="dialog" aria-label="主選單">
+        <h1>臺灣夜市橫向捲軸</h1>
+        <p class="sub">三關夜市・打敗雞排王、香腸王、牛排王！</p>
+        <div class="modeRow">
+          <button class="modeBtn sel" id="mode1Btn" type="button">1P 模式<small>一人逛夜市</small></button>
+          <button class="modeBtn" id="mode2Btn" type="button">2P 模式<small>兩人一起逛</small></button>
+        </div>
+        <div class="autoRow" role="group" aria-label="武器 Auto 設定">
+          <span class="autoLabel">武器 Auto</span>
+          <button class="autoBtn sel" id="autoOnBtn" type="button">Auto 開</button>
+          <button class="autoBtn" id="autoOffBtn" type="button">關（手動）</button>
+        </div>
+        <button class="bigBtn" id="startBtn" type="button">開始遊戲</button>
+        <p class="controls" id="menuControls"><b>1P</b>：A / D 或 ← → 移動，W / ↑ 跳躍，<b>F / J</b> 攻擊　<b>空白鍵</b>暫停<br>撿夜市武器打敵人和 BOSS，吃補血飲品補愛心，收集隨機小吃！</p>
+      </div>
+    </div>
+
+    <div class="overlay" id="pauseOverlay">
+      <div class="panel" role="dialog" aria-label="暫停選單">
+        <h2>暫停</h2>
+        <div class="menuBtns">
+          <button class="pbtn sel" id="resumeBtn" type="button">繼續遊戲</button>
+          <button class="pbtn" id="auto1Btn" type="button">1P 武器 Auto：開</button>
+          <button class="pbtn" id="auto2Btn" type="button">2P 武器 Auto：開</button>
+          <button class="pbtn" id="restartGameBtn" type="button">重新啟動（從第一關）</button>
+          <button class="pbtn" id="toMenuBtn" type="button">回主選單</button>
+        </div>
+        <p class="controls"><b>↑ ↓</b> 選擇　<b>Enter</b> 確認　<b>空白鍵</b>繼續<br>武器預設 <b>Auto</b> 自動攻擊，可在這裡關閉改手動</p>
+      </div>
+    </div>
+  </div>
+  <p class="hint" id="hint"><b>1P</b>：A / D 或 ← → 移動、W / ↑ 跳躍、<b>F / J 攻擊</b>、<b>Q 切換武器</b>、<b>T 開關 Auto</b>　<b>2P</b>：← → 移動、↑ 跳躍、<b>L 攻擊</b>、<b>. 切換武器</b>、<b>/ 開關 Auto</b>　<b>空白鍵</b>暫停／設定　武器預設 <b>Auto</b> 自動攻擊（敵人進射程才打），撿到的武器都帶著、點 HUD 武器欄也可切換；吃補血飲品補愛心！</p>
+
+<script>
+(function () {
+  "use strict";
+  var canvas = document.getElementById("game");
+  var ctx = canvas.getContext("2d");
+  ctx.imageSmoothingEnabled = false;
+
+  var W = 480, H = 270, WORLD = 1920, GROUND = 234;
+  var SCALE = 800 / 480;
+  var GOAL_X = 1836;
+  var FOOD_TYPES = ["tea", "chicken", "candy", "sausage", "steak"];
+
+  // ---------- 關卡資料 ----------
+  var LEVELS = [
+    {
+      name: "第一關・雞排街", bossName: "大雞排王", bossType: "chicken", bossHp: 5,
+      sky: ["#0d1233", "#1a2050", "#33224d"],
+      stalls: ["香雞排", "珍珠奶茶", "鹽酥雞", "地瓜球", "糖葫蘆", "大雞排王"],
+      awn: [["#e08a1e", "#f7ead0"], ["#c93b4a", "#f3e3c2"], ["#b8321f", "#ffe9c4"],
+            ["#2e7d6b", "#eef3d8"], ["#31549e", "#e3ecff"], ["#8f1f1f", "#ffd98a"]],
+      enemies: [["walker", 430], ["walker", 730], ["shooter", 940], ["walker", 1150], ["walker", 1400]]
+    },
+    {
+      name: "第二關・香腸巷", bossName: "大香腸王", bossType: "sausage", bossHp: 7,
+      sky: ["#1a0f33", "#33184d", "#4d2438"],
+      stalls: ["烤香腸", "大腸包小腸", "糯米腸", "珍珠奶茶", "糖葫蘆", "大香腸王"],
+      awn: [["#b8321f", "#ffe9c4"], ["#7a3b8f", "#f2e2ff"], ["#c93b4a", "#f3e3c2"],
+            ["#e08a1e", "#f7ead0"], ["#2e7d6b", "#eef3d8"], ["#571d10", "#ffd98a"]],
+      enemies: [["walker", 400], ["shooter", 660], ["walker", 900], ["dasher", 1120],
+                ["walker", 1300], ["shooter", 1450]]
+    },
+    {
+      name: "第三關・牛排廣場", bossName: "大牛排王", bossType: "steak", bossHp: 9,
+      sky: ["#081a2e", "#12304a", "#24304d"],
+      stalls: ["夜市牛排", "鐵板麵", "蚵仔煎", "滷肉飯", "珍珠奶茶", "大牛排王"],
+      awn: [["#31549e", "#e3ecff"], ["#2e7d6b", "#eef3d8"], ["#7a3b8f", "#f2e2ff"],
+            ["#b8321f", "#ffe9c4"], ["#e08a1e", "#f7ead0"], ["#3c1d4d", "#ffd98a"]],
+      enemies: [["walker", 380], ["dasher", 620], ["shooter", 850], ["walker", 1050],
+                ["dasher", 1240], ["shooter", 1400], ["walker", 1500]]
+    }
+  ];
+  var stallX = [96, 396, 696, 996, 1296, 1596];
+  var npcs = [
+    { x: 250, c: "#31549e", ph: 0 }, { x: 560, c: "#2e7d6b", ph: 2 },
+    { x: 860, c: "#8f5a2b", ph: 4 }, { x: 1160, c: "#6b4a8f", ph: 1 },
+    { x: 1460, c: "#a03a5a", ph: 3 }, { x: 1700, c: "#3a6ea5", ph: 5 }
+  ];
+
+  var stars = [], buildings = [];
+  (function () {
+    var s = 1234567;
+    function rnd() { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; }
+    for (var i = 0; i < 110; i++) stars.push({ x: Math.floor(rnd() * 960), y: Math.floor(rnd() * 110), b: rnd() });
+    s = 987654;
+    var x = 0;
+    while (x < 1100) {
+      var w = 42 + Math.floor(rnd() * 46), h = 62 + Math.floor(rnd() * 74), wins = [];
+      for (var wy = 8; wy < h - 8; wy += 12)
+        for (var wx = 6; wx < w - 8; wx += 11)
+          if (rnd() > 0.45) wins.push({ x: wx, y: wy, warm: rnd() > 0.3 });
+      buildings.push({ x: x, w: w, h: h, wins: wins });
+      x += w + 4 + Math.floor(rnd() * 10);
+    }
+  })();
+
+  function makeSolids(lv) {
+    var dy = [0, -6, 4][lv];
+    var base = [
+      { x: 286, y: 196, w: 34, h: 38, crate: true }, { x: 330, y: 168 + dy, w: 64, h: 8 },
+      { x: 586, y: 196, w: 34, h: 38, crate: true }, { x: 628, y: 166 - dy, w: 64, h: 8 },
+      { x: 886, y: 196, w: 34, h: 38, crate: true }, { x: 928, y: 164 + dy, w: 64, h: 8 },
+      { x: 1186, y: 196, w: 34, h: 38, crate: true }, { x: 1228, y: 166 - dy, w: 64, h: 8 },
+      { x: 1486, y: 196, w: 34, h: 38, crate: true }, { x: 1528, y: 164 + dy, w: 64, h: 8 }
+    ];
+    return base;
+  }
+
+  // ---------- 遊戲狀態 ----------
+  var state = "menu";           // menu / playing / paused / levelClear / won / gameOver
+  var mode = 1;                 // 1P 或 2P
+  var autoSetting = true;       // 主選單設定：武器預設 Auto 開（除非在設定關閉）
+  var pendingAuto = [true, true]; // 新玩家建立時的 Auto 狀態
+  var hudChips = [];            // HUD 武器欄位置（觸控點選切換武器 / Auto）
+  var level = 0, lives = 5, score = 0, collected = 0, totalCollected = 0;
+  var players = [], foods = [], enemies = [], projectiles = [], particles = [], floaters = [];
+  var heals = [], weaponPickups = [], playerProjectiles = [];
+  // 補血飲品（夜市常見飲品，帶 +1 愛心標示，和計分小吃區分）
+  var HEAL_TYPES = [
+    { id: "boba", name: "珍珠奶茶" },
+    { id: "wintermelon", name: "冬瓜茶" },
+    { id: "aiyu", name: "檸檬愛玉" }
+  ];
+  // 夜市武器：近戰範圍 / 投擲 / 冷卻 / 使用次數各有區別
+  var WEAPONS = {
+    tanghulu: { name: "糖葫蘆串", kind: "melee", range: 38, uses: 8, cd: 22 },
+    sausageStick: { name: "烤香腸串", kind: "melee", range: 50, uses: 6, cd: 30 },
+    ring: { name: "套圈圈", kind: "throw", range: 0, uses: 5, cd: 32 },
+    corn: { name: "烤玉米", kind: "melee", range: 32, uses: 10, cd: 17 }
+  };
+  var WEAPON_IDS = ["tanghulu", "sausageStick", "ring", "corn"];
+  var boss = null, solids = [], stalls = [];
+  var camX = 0, t = 0, stateTimer = 0, banner = "", bannerTimer = 0;
+  var pauseSel = 0;
+  // 破關結尾序列：0 Congratulations 從中間彈出 / 1 Winner / 2 製作人員列表捲動 / 3 總分與按鈕
+  var endingPhase = 0, endingTimer = 0, creditsY = 0, creditsFast = false;
+  var CREDITS = [
+    ["GAME DESIGN", "Ren"],
+    ["DIRECTOR / PRODUCER", "Ren"],
+    ["PROGRAMMING", "阿晶 (Muse)"],
+    ["PIXEL ART", "阿晶 (Muse)"],
+    ["LEVEL DESIGN", "Ren & 阿晶"],
+    ["BOSS DESIGN", "Chicken Cutlet King · Sausage King · Steak King"],
+    ["NIGHT-MARKET WEAPONS", "糖葫蘆串 · 烤香腸串 · 套圈圈 · 烤玉米"],
+    ["MUSIC & SOUND EFFECTS", "阿晶 (Muse)"],
+    ["ENGINE / SKILL", "pixelcore (github.com/xikhar/pixelcore)"],
+    ["SPECIAL THANKS", "臺灣夜市的小吃攤販們"]
+  ];
+  var CREDITS_H = 52 + CREDITS.length * 37 + 58;   // 列表總高（480x270 座標）
+
+  function makePlayer(idx, x) {
+    return {
+      idx: idx, x: x, y: GROUND - 26, w: 14, h: 26, vx: 0, vy: 0, face: 1,
+      onGround: true, runPh: 0, coyote: 0, invuln: 0, kx: 0, prevBottom: GROUND,
+      jumpQueued: false, weapon: null, weapons: [], weaponIdx: 0,
+      auto: pendingAuto[idx] !== false,
+      attackCd: 0, attackAnim: 0, attackQueued: false,
+      jacket: idx === 0 ? "#c22e2e" : "#1e7d8f",
+      jacketHi: idx === 0 ? "#e04a4a" : "#35a8bc",
+      jacketLo: idx === 0 ? "#8f1f1f" : "#14586a",
+      scarf: idx === 0 ? "#f2b51e" : "#ff7ab0",
+      scarfLo: idx === 0 ? "#d99a10" : "#e04a8a",
+      label: idx === 0 ? "1P" : "2P",
+      labelColor: idx === 0 ? "#ffd166" : "#7ae0ff"
+    };
+  }
+
+  // ---------- 武器欄 / Auto ----------
+  function syncWeapon(p) {
+    if (p.weaponIdx >= p.weapons.length) p.weaponIdx = Math.max(0, p.weapons.length - 1);
+    if (p.weaponIdx < 0) p.weaponIdx = 0;
+    p.weapon = p.weapons.length ? p.weapons[p.weaponIdx] : null;
+  }
+  // 撿到武器：同種類疊加次數、不同種類都帶著；select 時切到這把
+  function addWeapon(p, type, uses, select) {
+    for (var i = 0; i < p.weapons.length; i++) {
+      if (p.weapons[i].type === type) {
+        p.weapons[i].uses += uses;
+        if (select) p.weaponIdx = i;
+        syncWeapon(p);
+        return p.weapons[i];
+      }
+    }
+    p.weapons.push({ type: type, uses: uses });
+    if (select) p.weaponIdx = p.weapons.length - 1;
+    syncWeapon(p);
+    return p.weapon;
+  }
+  function announceWeapon(p) {
+    if (state !== "playing") return;
+    floaters.push({ x: p.x + 7, y: p.y - 20, life: 48,
+      text: p.weapon ? "武器：" + WEAPONS[p.weapon.type].name + " ×" + p.weapon.uses
+                     : "無武器（空手）",
+      color: "#7ae0c3" });
+  }
+  function cycleWeapon(p) {
+    if (!p || p.weapons.length < 2) { if (p) announceWeapon(p); return; }
+    p.weaponIdx = (p.weaponIdx + 1) % p.weapons.length;
+    syncWeapon(p);
+    announceWeapon(p);
+    tone(740, 0.08, "square", 0.05, 1100);
+  }
+  function selectWeapon(p, i) {
+    if (!p || i < 0 || i >= p.weapons.length) return;
+    p.weaponIdx = i; syncWeapon(p); announceWeapon(p);
+    tone(740, 0.08, "square", 0.05, 1100);
+  }
+  function setAuto(p, on, announce) {
+    if (!p) return;
+    p.auto = !!on;
+    syncPauseAuto();
+    if (announce && state === "playing") {
+      floaters.push({ x: p.x + 7, y: p.y - 20, life: 52,
+        text: p.label + " Auto " + (p.auto ? "開啟" : "關閉（手動）"),
+        color: p.auto ? "#7ae0c3" : "#cfd4ff" });
+      tone(p.auto ? 880 : 440, 0.12, "square", 0.055, p.auto ? 1320 : 330);
+    }
+  }
+  function toggleAuto(p) { if (p) setAuto(p, !p.auto, true); }
+
+  function shuffle(a) {
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1)), tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+    }
+    return a;
+  }
+
+  // 隨機小吃：種類與位置隨機，位置只在可到達的地面/平台上
+  function randomFoods() {
+    var cands = [];
+    var gx;
+    for (gx = 170; gx <= 1580; gx += 118) cands.push({ x: gx + Math.floor(Math.random() * 56) - 28, y: 206 });
+    for (var i = 0; i < solids.length; i++) {
+      var s = solids[i];
+      if (!s.crate) cands.push({ x: s.x + 14 + Math.floor(Math.random() * (s.w - 28)), y: s.y - 28 });
+      else cands.push({ x: s.x + s.w / 2, y: s.y - 28 });
+    }
+    shuffle(cands);
+    var picked = [];
+    for (var c = 0; c < cands.length && picked.length < 10; c++) {
+      var ok = true;
+      for (var p = 0; p < picked.length; p++)
+        if (Math.abs(picked[p].x - cands[c].x) < 92) { ok = false; break; }
+      if (ok) picked.push(cands[c]);
+    }
+    // 保底補滿（理論上不會發生）
+    while (picked.length < 10) picked.push({ x: 200 + picked.length * 140, y: 206 });
+    return picked.map(function (f) {
+      return { x: f.x, y: f.y, type: FOOD_TYPES[Math.floor(Math.random() * FOOD_TYPES.length)], got: false };
+    }).sort(function (a, b) { return a.x - b.x; });
+  }
+
+  function randHealType() { return HEAL_TYPES[Math.floor(Math.random() * HEAL_TYPES.length)].id; }
+  // 補血道具：每關 3 個，2 個隨機在地面/平台 + 1 個在 BOSS 戰前
+  function makeHeals() {
+    var spots = [
+      { x: 350 + Math.random() * 160, y: 206 }, { x: 640 + Math.random() * 160, y: 206 },
+      { x: 950 + Math.random() * 160, y: 206 }, { x: 1180 + Math.random() * 120, y: 206 }
+    ];
+    for (var i = 0; i < solids.length; i++)
+      if (!solids[i].crate) spots.push({ x: solids[i].x + solids[i].w / 2, y: solids[i].y - 28 });
+    shuffle(spots);
+    var picked = spots.slice(0, 2);
+    picked.push({ x: 1362, y: 206 });   // BOSS 戰前補血機會
+    return picked.map(function (h) {
+      return { x: Math.round(h.x), y: h.y, type: randHealType(), got: false };
+    }).sort(function (a, b) { return a.x - b.x; });
+  }
+  // 武器：每關 4 把，四種各一、位置隨機（地面/平台），第一把在起點附近讓玩家早點拿到
+  function makeWeaponPickups() {
+    var types = shuffle(WEAPON_IDS.slice());
+    var spots = [
+      { x: 225 + Math.random() * 60, y: 206 },
+      { x: 540 + Math.random() * 180, y: 206 },
+      { x: 880 + Math.random() * 180, y: 206 },
+      { x: 1210 + Math.random() * 170, y: 206 }
+    ];
+    // 隨機一把放到平台上
+    var plats = solids.filter(function (s) { return !s.crate; });
+    if (plats.length && Math.random() < 0.7) {
+      var pl = plats[Math.floor(Math.random() * plats.length)];
+      spots[1 + Math.floor(Math.random() * 3)] = { x: pl.x + pl.w / 2, y: pl.y - 28 };
+    }
+    return spots.map(function (w, i) {
+      return { x: Math.round(w.x), y: w.y, type: types[i], got: false };
+    }).sort(function (a, b) { return a.x - b.x; });
+  }
+
+  function setupLevel(lv, keepScore) {
+    level = lv;
+    var def = LEVELS[lv];
+    solids = makeSolids(lv);
+    stalls = def.stalls.map(function (name, i) {
+      return { x: stallX[i], name: name, awn: def.awn[i][0], awn2: def.awn[i][1],
+               sign: "#3a1d28", glow: "#ffb36b" };
+    });
+    var prevGear = keepScore ? players.map(function (p) {
+      return { weapons: p.weapons, weaponIdx: p.weaponIdx, auto: p.auto };
+    }) : [];
+    players = [makePlayer(0, 56)];
+    if (mode === 2) players.push(makePlayer(1, 92));
+    for (var pw = 0; pw < players.length; pw++)
+      if (prevGear[pw]) {           // 武器欄與 Auto 設定帶到下一關（關閉就維持關閉）
+        players[pw].weapons = prevGear[pw].weapons;
+        players[pw].weaponIdx = prevGear[pw].weaponIdx;
+        players[pw].auto = prevGear[pw].auto;
+        syncWeapon(players[pw]);
+      }
+    foods = randomFoods();
+    collected = 0;
+    enemies = def.enemies.map(function (e) {
+      return {
+        kind: e[0], x: e[1], y: GROUND - 24, w: 20, h: 24,
+        homeX: e[1], dir: -1, hp: e[0] === "dasher" ? 2 : 1,
+        state: "patrol", timer: 60 + Math.floor(Math.random() * 60),
+        shootCd: 90 + Math.floor(Math.random() * 70), flash: 0, dead: false, vy: 0
+      };
+    });
+    boss = {
+      x: 1736, y: GROUND - 62, w: 52, h: 62, vx: 0, vy: 0, face: -1,
+      hp: def.bossHp, maxHp: def.bossHp, active: false, dead: false,
+      state: "idle", timer: 80, flash: 0, invuln: 0, onGround: true
+    };
+    projectiles = []; particles = []; floaters = []; playerProjectiles = [];
+    heals = makeHeals();
+    weaponPickups = makeWeaponPickups();
+    camX = 0;
+    banner = def.name + "　BOSS：" + def.bossName;
+    bannerTimer = 170;
+    if (!keepScore) { score = 0; totalCollected = 0; lives = 5; }
+    hideEndingButtons();
+    document.getElementById("frame").classList.remove("endingState");
+  }
+
+  // ---------- 音效 ----------
+  var audio = null, muted = false, musicTimer = null, noteIdx = 0;
+  var melody = [523.25, 587.33, 659.25, 783.99, 659.25, 587.33, 523.25, 440,
+                523.25, 659.25, 783.99, 880, 783.99, 659.25, 587.33, 523.25];
+  function ensureAudio() {
+    if (audio) { if (audio.state === "suspended") audio.resume(); return; }
+    try { audio = new (window.AudioContext || window.webkitAudioContext)(); }
+    catch (e) { audio = null; return; }
+    startMusic();
+  }
+  function tone(freq, dur, type, vol, slideTo) {
+    if (!audio || muted || state === "paused") return;
+    var o = audio.createOscillator(), g = audio.createGain(), now = audio.currentTime;
+    o.type = type || "square"; o.frequency.setValueAtTime(freq, now);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, now + dur);
+    g.gain.setValueAtTime(vol || 0.06, now);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    o.connect(g); g.connect(audio.destination);
+    o.start(now); o.stop(now + dur + 0.02);
+  }
+  function startMusic() {
+    if (musicTimer) return;
+    musicTimer = setInterval(function () {
+      if (!audio || muted || (state !== "playing" && state !== "won")) return;   // 選單/暫停時音樂停住，破關結尾繼續播
+      var f = melody[noteIdx % melody.length];
+      tone(f, 0.22, "triangle", 0.045);
+      if (noteIdx % 4 === 0) tone(f / 2, 0.4, "sine", 0.05);
+      noteIdx++;
+    }, 265);
+  }
+  var muteBtn = document.getElementById("muteBtn");
+  muteBtn.addEventListener("click", function () {
+    ensureAudio(); muted = !muted;
+    muteBtn.textContent = muted ? "🔇 靜音" : "🔊 音樂";
+  });
+
+  // ---------- 選單 / 暫停 UI ----------
+  var frameEl = document.getElementById("frame");
+  var menuOverlay = document.getElementById("menuOverlay");
+  var pauseOverlay = document.getElementById("pauseOverlay");
+  var mode1Btn = document.getElementById("mode1Btn");
+  var mode2Btn = document.getElementById("mode2Btn");
+  var menuControls = document.getElementById("menuControls");
+  var autoOnBtn = document.getElementById("autoOnBtn");
+  var autoOffBtn = document.getElementById("autoOffBtn");
+  var auto1Btn = document.getElementById("auto1Btn");
+  var auto2Btn = document.getElementById("auto2Btn");
+  var pauseBtns = [document.getElementById("resumeBtn"), auto1Btn, auto2Btn,
+                   document.getElementById("restartGameBtn"),
+                   document.getElementById("toMenuBtn")];
+  function pauseOptions() {   // 1P 時不顯示 2P 的 Auto 設定
+    return mode === 2 ? pauseBtns : [pauseBtns[0], pauseBtns[1], pauseBtns[3], pauseBtns[4]];
+  }
+  function syncAutoSetting() {
+    autoOnBtn.classList.toggle("sel", autoSetting);
+    autoOffBtn.classList.toggle("sel", !autoSetting);
+  }
+  function syncPauseAuto() {
+    auto1Btn.textContent = "1P 武器 Auto：" + (players[0] && players[0].auto ? "開" : "關（手動）");
+    auto2Btn.textContent = "2P 武器 Auto：" + (players[1] && players[1].auto ? "開" : "關（手動）");
+    auto2Btn.style.display = mode === 2 ? "" : "none";
+  }
+
+  function hideEndingButtons() {
+    document.getElementById("endingBtns").classList.remove("show");
+    document.getElementById("endingMenuBtn").classList.remove("show");
+  }
+  function showEndingButtons(withMenu) {
+    document.getElementById("endingBtns").classList.add("show");
+    document.getElementById("endingMenuBtn").classList.toggle("show", !!withMenu);
+  }
+  function setMode(m) {
+    mode = m;
+    mode1Btn.classList.toggle("sel", m === 1);
+    mode2Btn.classList.toggle("sel", m === 2);
+    menuControls.innerHTML = m === 1
+      ? "<b>1P</b>：A / D 或 ← → 移動，W / ↑ 跳躍，<b>F / J</b> 攻擊，<b>Q</b> 切換武器，<b>T</b> 開關 Auto　<b>空白鍵</b>暫停<br>武器預設 Auto 自動攻擊，撿到的都帶著；吃補血飲品補愛心！"
+      : "<b>1P</b>：A / D 移動，W 跳躍，<b>F</b> 攻擊，<b>Q</b> 切換武器，<b>T</b> Auto　<b>2P</b>：← → 移動，↑ 跳躍，<b>L</b> 攻擊，<b>.</b> 切換武器，<b>/</b> Auto　<b>空白鍵</b>暫停<br>兩人武器預設 Auto、各帶各的武器欄；吃補血飲品補愛心！";
+  }
+  function showOverlay(which) {
+    menuOverlay.classList.toggle("show", which === "menu");
+    pauseOverlay.classList.toggle("show", which === "pause");
+    frameEl.classList.toggle("overlayState", which !== null);
+  }
+  // keepAuto=true：同一局重新啟動，保留目前 Auto 開關（關了不跳回開）
+  // 否則新的一局：照主選單設定（預設 Auto 開）
+  function startGame(keepAuto) {
+    ensureAudio();
+    pendingAuto = (keepAuto && players.length)
+      ? [players[0].auto, players[1] ? players[1].auto : autoSetting]
+      : [autoSetting, autoSetting];
+    setupLevel(0, false);
+    state = "playing";
+    showOverlay(null);
+    tone(659.25, 0.14, "square", 0.06);
+    setTimeout(function () { tone(880, 0.2, "square", 0.06); }, 120);
+  }
+  function pauseGame() {
+    if (state !== "playing") return;
+    state = "paused"; pauseSel = 0; syncPauseAuto(); syncPauseSel();
+    showOverlay("pause");
+  }
+  function resumeGame() {
+    if (state !== "paused") return;
+    state = "playing";
+    showOverlay(null);
+    ensureAudio();
+  }
+  function toMenu() {
+    state = "menu";
+    pendingAuto = [autoSetting, autoSetting];   // 回主選單：新局照主選單設定（預設 Auto 開）
+    syncAutoSetting();
+    setupLevel(0, false);
+    showOverlay("menu");
+  }
+  function syncPauseSel() {
+    var opts = pauseOptions();
+    if (pauseSel >= opts.length) pauseSel = opts.length - 1;
+    for (var i = 0; i < pauseBtns.length; i++)
+      pauseBtns[i].classList.toggle("sel", opts[pauseSel] === pauseBtns[i]);
+  }
+  function activatePauseSel() {
+    var btn = pauseOptions()[pauseSel];
+    if (btn === pauseBtns[0]) resumeGame();
+    else if (btn === auto1Btn) { ensureAudio(); toggleAuto(players[0]); syncPauseAuto(); }
+    else if (btn === auto2Btn) { ensureAudio(); toggleAuto(players[1]); syncPauseAuto(); }
+    else if (btn === pauseBtns[3]) startGame(true);  // 重新啟動同一局：Auto 設定不跳回
+    else toMenu();
+  }
+  mode1Btn.addEventListener("click", function () { ensureAudio(); setMode(1); });
+  mode2Btn.addEventListener("click", function () { ensureAudio(); setMode(2); });
+  document.getElementById("startBtn").addEventListener("click", function () { startGame(false); });
+  autoOnBtn.addEventListener("click", function () { ensureAudio(); autoSetting = true; syncAutoSetting(); });
+  autoOffBtn.addEventListener("click", function () { ensureAudio(); autoSetting = false; syncAutoSetting(); });
+  pauseBtns[0].addEventListener("click", resumeGame);
+  auto1Btn.addEventListener("click", function () { ensureAudio(); toggleAuto(players[0]); syncPauseAuto(); });
+  auto2Btn.addEventListener("click", function () { ensureAudio(); toggleAuto(players[1]); syncPauseAuto(); });
+  pauseBtns[3].addEventListener("click", function () { startGame(true); });
+  pauseBtns[4].addEventListener("click", toMenu);
+  document.getElementById("restartBtn").addEventListener("click", function () {
+    ensureAudio();
+    startGame(state === "gameOver");   // 失敗重來保留 Auto 設定；破關再逛是新局照主選單設定
+  });
+  document.getElementById("endingMenuBtn").addEventListener("click", function () { ensureAudio(); toMenu(); });
+
+  // ---------- 輸入 ----------
+  // keys[玩家][方向]
+  var keys = [
+    { left: false, right: false, jump: false, attack: false },
+    { left: false, right: false, jump: false, attack: false }
+  ];
+  function pressJump(pi) {
+    if (!keys[pi].jump && players[pi]) players[pi].jumpQueued = true;
+    keys[pi].jump = true;
+  }
+  function pressAttack(pi) {
+    if (!keys[pi].attack && players[pi]) players[pi].attackQueued = true;
+    keys[pi].attack = true;
+  }
+  function clearKeys() {
+    for (var i = 0; i < 2; i++) { keys[i].left = keys[i].right = keys[i].jump = keys[i].attack = false; }
+  }
+  window.addEventListener("keydown", function (e) {
+    var k = e.key;
+    if (state === "menu") {
+      if (k === "ArrowLeft" || k === "ArrowUp" || k === "a" || k === "A" || k === "w" || k === "W") { setMode(1); e.preventDefault(); }
+      else if (k === "ArrowRight" || k === "ArrowDown" || k === "d" || k === "D" || k === "s" || k === "S") { setMode(2); e.preventDefault(); }
+      else if (k === "t" || k === "T") { autoSetting = !autoSetting; syncAutoSetting(); e.preventDefault(); }
+      else if (k === "Enter") { startGame(false); e.preventDefault(); }
+      return;
+    }
+    if (state === "paused") {
+      if (k === " " && !e.repeat) { resumeGame(); e.preventDefault(); }
+      else if (k === "ArrowUp" || k === "w" || k === "W") { pauseSel = (pauseSel + pauseOptions().length - 1) % pauseOptions().length; syncPauseSel(); e.preventDefault(); }
+      else if (k === "ArrowDown" || k === "s" || k === "S") { pauseSel = (pauseSel + 1) % pauseOptions().length; syncPauseSel(); e.preventDefault(); }
+      else if (k === "Enter") { activatePauseSel(); e.preventDefault(); }
+      return;
+    }
+    if (state === "won") {
+      if (k === "Enter" || k === " " || k === "ArrowDown") { advanceEnding(); e.preventDefault(); }
+      else if ((k === "r" || k === "R") && endingPhase >= 3) startGame(false);
+      return;
+    }
+    if (k === " ") {                       // 空白鍵 = 暫停（不再是跳躍）
+      if (!e.repeat && state === "playing") pauseGame();
+      e.preventDefault();
+      return;
+    }
+    ensureAudio();
+    var twoP = mode === 2;
+    if (k === "a" || k === "A") { keys[0].left = true; e.preventDefault(); }
+    else if (k === "d" || k === "D") { keys[0].right = true; e.preventDefault(); }
+    else if (k === "w" || k === "W") { pressJump(0); e.preventDefault(); }
+    else if (k === "ArrowLeft") { keys[twoP ? 1 : 0].left = true; e.preventDefault(); }
+    else if (k === "ArrowRight") { keys[twoP ? 1 : 0].right = true; e.preventDefault(); }
+    else if (k === "ArrowUp") { pressJump(twoP ? 1 : 0); e.preventDefault(); }
+    else if (k === "f" || k === "F" || k === "j" || k === "J") { pressAttack(0); e.preventDefault(); }
+    else if ((k === "l" || k === "L") && twoP) { pressAttack(1); e.preventDefault(); }
+    else if (k === "q" || k === "Q") { if (!e.repeat) cycleWeapon(players[0]); e.preventDefault(); }
+    else if (k === "t" || k === "T") { if (!e.repeat) toggleAuto(players[0]); e.preventDefault(); }
+    else if (k === "." && twoP) { if (!e.repeat) cycleWeapon(players[1]); e.preventDefault(); }
+    else if (k === "/" && twoP) { if (!e.repeat) toggleAuto(players[1]); e.preventDefault(); }
+    else if ((k === "r" || k === "R") && state === "gameOver") startGame(true);
+  });
+  window.addEventListener("keyup", function (e) {
+    var k = e.key, twoP = mode === 2;
+    if (k === "a" || k === "A") keys[0].left = false;
+    else if (k === "d" || k === "D") keys[0].right = false;
+    else if (k === "w" || k === "W") keys[0].jump = false;
+    else if (k === "ArrowLeft") keys[twoP ? 1 : 0].left = false;
+    else if (k === "ArrowRight") keys[twoP ? 1 : 0].right = false;
+    else if (k === "ArrowUp") keys[twoP ? 1 : 0].jump = false;
+    else if (k === "f" || k === "F" || k === "j" || k === "J") keys[0].attack = false;
+    else if (k === "l" || k === "L") keys[1].attack = false;
+  });
+  function bindBtn(id, on, off) {
+    var el = document.getElementById(id);
+    function start(e) { e.preventDefault(); ensureAudio(); el.classList.add("on"); on(); }
+    function end(e) { e.preventDefault(); el.classList.remove("on"); off(); }
+    el.addEventListener("pointerdown", start);
+    el.addEventListener("pointerup", end);
+    el.addEventListener("pointercancel", end);
+    el.addEventListener("pointerleave", end);
+    el.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+  }
+  // 觸控按鈕控制 1P
+  bindBtn("btnLeft", function () { keys[0].left = true; }, function () { keys[0].left = false; });
+  bindBtn("btnRight", function () { keys[0].right = true; }, function () { keys[0].right = false; });
+  bindBtn("btnJump", function () { pressJump(0); }, function () { keys[0].jump = false; });
+  bindBtn("btnAttack", function () { pressAttack(0); }, function () { keys[0].attack = false; });
+  canvas.addEventListener("pointerdown", function (e) {
+    ensureAudio();
+    if (state === "playing") {
+      var r = canvas.getBoundingClientRect();
+      var gx = (e.clientX - r.left) / r.width * W;
+      var gy = (e.clientY - r.top) / r.height * H;
+      for (var i = 0; i < hudChips.length; i++) {
+        var c = hudChips[i];
+        if (gx < c.x || gx > c.x + c.w || gy < c.y - 4 || gy > c.y + c.h + 4) continue;
+        var p = players[c.pi];
+        if (!p) return;
+        if (gx >= c.autoX) { toggleAuto(p); return; }        // 點 Auto 標示開關
+        for (var si = 0; si < c.slots.length; si++)           // 點某把武器直接選它
+          if (gx >= c.slots[si].x && gx <= c.slots[si].x + c.slots[si].w) {
+            selectWeapon(p, c.slots[si].idx); return;
+          }
+        cycleWeapon(p);                                       // 點武器欄其他地方切換下一把
+        return;
+      }
+    }
+    advanceEnding();
+  });
+
+  // ---------- 遊戲邏輯 ----------
+  function overlaps(a, b) {
+    return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  }
+  function burst(x, y, color, n) {
+    n = n || 14;
+    for (var i = 0; i < n; i++) {
+      var a = (i / n) * Math.PI * 2;
+      particles.push({ x: x, y: y, vx: Math.cos(a) * (0.6 + (i % 3) * 0.35),
+                       vy: Math.sin(a) * 0.9 - 0.7, life: 26, color: color });
+    }
+  }
+  function nearestPlayer(x) {
+    var best = players[0], bd = 1e9;
+    for (var i = 0; i < players.length; i++) {
+      var d = Math.abs(players[i].x + 7 - x);
+      if (d < bd) { bd = d; best = players[i]; }
+    }
+    return best;
+  }
+
+  function hurtPlayer(p, fromX) {
+    if (p.invuln > 0 || state !== "playing") return;
+    lives--;
+    p.invuln = 95;
+    p.kx = (p.x + 7 < fromX ? -1 : 1) * 3.4;
+    p.vy = -4.2; p.onGround = false;
+    burst(p.x + 7, p.y + 12, "#ff5a4a", 10);
+    floaters.push({ x: p.x + 7, y: p.y - 12, life: 44, text: "-1 ♥", color: "#ff8a7a" });
+    tone(220, 0.22, "sawtooth", 0.07, 110);
+    if (lives <= 0) gameOver();
+  }
+  function gameOver() {
+    state = "gameOver"; stateTimer = 0;
+    clearKeys();
+    document.getElementById("restartBtn").textContent = "重新開始";
+    showEndingButtons(false);
+    tone(392, 0.25, "square", 0.07);
+    setTimeout(function () { tone(311, 0.25, "square", 0.07); }, 200);
+    setTimeout(function () { tone(233, 0.5, "square", 0.07); }, 400);
+  }
+  function levelClear() {
+    score += 500;
+    burst(boss.x + 26, boss.y + 30, "#ffd166", 26);
+    burst(boss.x + 26, boss.y + 10, "#ff7a59", 20);
+    tone(523.25, 0.16, "square", 0.07);
+    setTimeout(function () { tone(659.25, 0.16, "square", 0.07); }, 140);
+    setTimeout(function () { tone(783.99, 0.16, "square", 0.07); }, 280);
+    setTimeout(function () { tone(1046.5, 0.42, "square", 0.08); }, 420);
+    if (level >= 2) {
+      // 最後破關：進入結尾序列 Congratulations → Winner → 製作人員列表 → 總分
+      state = "won"; stateTimer = 0;
+      endingPhase = 0; endingTimer = 0; creditsFast = false; creditsY = H + 24;
+      clearKeys();
+      hideEndingButtons();
+      document.getElementById("restartBtn").textContent = "再逛一次";
+      document.getElementById("frame").classList.add("endingState");
+    } else {
+      state = "levelClear"; stateTimer = 0;
+      lives = Math.min(5, lives + 1);
+    }
+  }
+
+  // 結尾序列推進到下一階段（自動計時與玩家點擊/按鍵共用）
+  function nextEndingPhase() {
+    if (state !== "won" || endingPhase >= 3) return;
+    endingPhase++;
+    endingTimer = 0;
+    if (endingPhase === 1) {           // Winner 登場
+      tone(783.99, 0.18, "square", 0.08);
+      setTimeout(function () { tone(1046.5, 0.34, "square", 0.08); }, 150);
+      burst(players[0].x + 7, players[0].y - 56, "#ffd166", 22);
+    } else if (endingPhase === 2) {    // 製作人員列表從下方捲上來
+      creditsY = H + 24;
+      creditsFast = false;
+    } else if (endingPhase === 3) {    // 列表捲完：總分 + 再逛一次 / 回主選單
+      showEndingButtons(true);
+    }
+  }
+  // 點擊 / 按鍵：前兩階段看清楚後可提前進下一階段；列表階段只加速捲動，不會直接消失
+  function advanceEnding() {
+    if (state !== "won") return;
+    if (endingPhase < 2) { if (endingTimer > 45) nextEndingPhase(); }
+    else if (endingPhase === 2) creditsFast = !creditsFast;
+  }
+
+  function healName(id) {
+    for (var i = 0; i < HEAL_TYPES.length; i++) if (HEAL_TYPES[i].id === id) return HEAL_TYPES[i].name;
+    return "補血飲品";
+  }
+  // 打敗敵人：得分、特效、機率掉補血飲品
+  function killEnemy(e) {
+    e.dead = true;
+    var pts = e.kind === "dasher" ? 200 : 150;
+    score += pts;
+    burst(e.x + 10, e.y + 10, "#ffd166", 16);
+    floaters.push({ x: e.x + 10, y: e.y - 8, life: 44, text: "+" + pts, color: "#ffd166" });
+    tone(520, 0.12, "square", 0.06, 1040);
+    var alive = heals.filter(function (h) { return !h.got; }).length;
+    if (Math.random() < 0.32 && alive < 4) {
+      heals.push({ x: e.x + 10, y: 206, type: randHealType(), got: false, drop: true });
+      floaters.push({ x: e.x + 10, y: e.y - 24, life: 50, text: "掉補血！", color: "#ff9ecb" });
+    }
+  }
+  function damageEnemy(e) {
+    if (e.dead) return;
+    e.hp--; e.flash = 12;
+    if (e.hp <= 0) killEnemy(e);
+    else tone(440, 0.12, "square", 0.06, 880);
+  }
+  // 武器/踩頭打 BOSS 共用：扣 1 血（有無敵幀防連打）
+  function damageBoss(fromX) {
+    if (!boss || boss.dead || boss.invuln > 0) return false;
+    boss.active = true;
+    boss.hp--; boss.flash = 14; boss.invuln = 42;
+    score += 200;
+    burst(fromX, boss.y + 10, "#ffd166", 16);
+    floaters.push({ x: boss.x + 26, y: boss.y - 14, life: 46, text: "+200", color: "#ffd166" });
+    tone(440, 0.14, "square", 0.07, 990);
+    if (boss.hp <= 0) { boss.dead = true; levelClear(); }
+    return true;
+  }
+
+  // 攻擊：有武器揮擊/投擲（扣次數），沒武器空手揮一下（不造成傷害）
+  function doAttack(p) {
+    var w = p.weapon ? WEAPONS[p.weapon.type] : null;
+    p.attackAnim = 13;
+    p.attackCd = w ? w.cd : 16;
+    if (!w) {
+      tone(500, 0.08, "sine", 0.03, 900);   // 空手揮風聲
+      return;
+    }
+    if (w.kind === "throw") {
+      playerProjectiles.push({
+        x: p.x + 7 + p.face * 12, y: p.y + 8,
+        vx: p.face * 4.8, vy: -1.6, life: 90, spin: 0, owner: p.idx
+      });
+      tone(700, 0.16, "sine", 0.05, 1400);
+    } else {
+      tone(900, 0.12, "sine", 0.045, 300);  // 揮擊風聲
+      var box = {
+        x: p.face > 0 ? p.x + p.w - 2 : p.x - w.range + 2,
+        y: p.y - 8, w: w.range, h: 42
+      };
+      var hitAny = false;
+      for (var i = 0; i < enemies.length; i++) {
+        var e = enemies[i];
+        if (!e.dead && overlaps(box, e)) { damageEnemy(e); hitAny = true; }
+      }
+      if (boss && !boss.dead && overlaps(box, boss)) {
+        if (damageBoss(p.x + 7 + p.face * 16)) hitAny = true;
+      }
+      if (hitAny) tone(240, 0.1, "square", 0.06, 120);
+    }
+    p.weapon.uses--;
+    if (p.weapon.uses <= 0) {
+      var usedName = WEAPONS[p.weapon.type].name;
+      var wi = p.weapons.indexOf(p.weapon);
+      if (wi >= 0) p.weapons.splice(wi, 1);
+      p.weaponIdx = Math.min(Math.max(0, wi), Math.max(0, p.weapons.length - 1));
+      syncWeapon(p);   // 自動切到下一把，沒有就空手
+      floaters.push({ x: p.x + 7, y: p.y - 16, life: 54,
+                      text: usedName + " 用完了" +
+                        (p.weapon ? "，換 " + WEAPONS[p.weapon.type].name : "，空手"),
+                      color: "#cfd4ff" });
+    }
+  }
+  // Auto：找目前武器有效範圍內最近的敵人/BOSS（近戰看揮擊框、套圈圈看投擲距離）
+  function autoTarget(p) {
+    if (!p.weapon) return null;
+    var w = WEAPONS[p.weapon.type];
+    var best = null, bestD = 1e9;
+    function consider(tx, ty, tw, th) {
+      var cx = tx + tw / 2, cy = ty + th / 2;
+      var dx = cx - (p.x + 7), dy = cy - (p.y + 13);
+      var ok;
+      if (w.kind === "throw") {
+        ok = Math.abs(dx) >= 22 && Math.abs(dx) <= 146 && Math.abs(dy) <= 58;
+      } else {
+        var dir = dx >= 0 ? 1 : -1;
+        var box = { x: dir > 0 ? p.x + p.w - 2 : p.x - w.range + 2, y: p.y - 8, w: w.range, h: 42 };
+        ok = overlaps(box, { x: tx, y: ty, w: tw, h: th });
+      }
+      if (ok && Math.abs(dx) < bestD) { bestD = Math.abs(dx); best = { cx: cx }; }
+    }
+    for (var i = 0; i < enemies.length; i++)
+      if (!enemies[i].dead) consider(enemies[i].x, enemies[i].y, enemies[i].w, enemies[i].h);
+    if (boss && !boss.dead && boss.active) consider(boss.x, boss.y, boss.w, boss.h);
+    return best;
+  }
+  function stepAttacks() {
+    for (var i = 0; i < players.length; i++) {
+      var p = players[i];
+      if (p.attackCd > 0) p.attackCd--;
+      if (p.attackAnim > 0) p.attackAnim--;
+      if (state !== "playing" || p.attackCd > 0) { p.attackQueued = false; continue; }
+      if (p.auto && p.weapon) {
+        var tgt = autoTarget(p);
+        if (tgt) {           // 有目標進射程才自動攻擊，沒目標不亂揮不耗次數
+          p.face = tgt.cx >= p.x + 7 ? 1 : -1;
+          p.attackQueued = false;
+          doAttack(p);
+          continue;
+        }
+      }
+      if (p.attackQueued) {
+        p.attackQueued = false;
+        doAttack(p);
+      }
+    }
+    // 投擲的套圈圈
+    for (var j = playerProjectiles.length - 1; j >= 0; j--) {
+      var pr = playerProjectiles[j];
+      pr.x += pr.vx; pr.y += pr.vy; pr.vy += 0.14; pr.spin += 0.45; pr.life--;
+      var gone = pr.life <= 0 || pr.y > GROUND + 2 || pr.x < 0 || pr.x > WORLD;
+      if (!gone) {
+        for (var ei = 0; ei < enemies.length; ei++) {
+          var e = enemies[ei];
+          if (!e.dead && pr.x > e.x - 4 && pr.x < e.x + e.w + 4 && pr.y > e.y - 4 && pr.y < e.y + e.h + 4) {
+            damageEnemy(e); burst(pr.x, pr.y, "#7ae0c3", 8); gone = true; break;
+          }
+        }
+      }
+      if (!gone && boss && !boss.dead &&
+          pr.x > boss.x - 4 && pr.x < boss.x + boss.w + 4 && pr.y > boss.y - 4 && pr.y < boss.y + boss.h + 4) {
+        damageBoss(pr.x); burst(pr.x, pr.y, "#7ae0c3", 8); gone = true;
+      }
+      if (gone) playerProjectiles.splice(j, 1);
+    }
+  }
+
+  function stepPlayer(p) {
+    var k = keys[p.idx];
+    var SPEED = 2.3;
+    if (k.left && !k.right) { p.vx = -SPEED; p.face = -1; }
+    else if (k.right && !k.left) { p.vx = SPEED; p.face = 1; }
+    else p.vx = 0;
+    if (p.invuln > 0) p.invuln--;
+
+    if (p.onGround) p.coyote = 7; else if (p.coyote > 0) p.coyote--;
+    if (p.jumpQueued) {
+      p.jumpQueued = false;
+      if (p.onGround || p.coyote > 0) {
+        p.vy = -8.6; p.onGround = false; p.coyote = 0;
+        tone(340, 0.16, "square", 0.05, 680);
+      }
+    }
+    p.vy = Math.min(p.vy + 0.42, 9);
+
+    p.x += p.vx + p.kx;
+    p.kx *= 0.82; if (Math.abs(p.kx) < 0.1) p.kx = 0;
+    var maxX = boss && !boss.dead ? 1818 : WORLD - p.w - 4;
+    p.x = Math.max(4, Math.min(maxX, p.x));
+    for (var i = 0; i < solids.length; i++) {
+      var s = solids[i];
+      if (s.crate && overlaps(p, s)) {
+        if (p.vx + p.kx > 0) p.x = s.x - p.w;
+        else if (p.vx + p.kx < 0) p.x = s.x + s.w;
+      }
+    }
+    p.prevBottom = p.y + p.h;
+    p.y += p.vy;
+    p.onGround = false;
+    if (p.y + p.h >= GROUND) { p.y = GROUND - p.h; p.vy = 0; p.onGround = true; }
+    for (var j = 0; j < solids.length; j++) {
+      var pl = solids[j];
+      if (p.vy >= 0 && p.x + p.w > pl.x + 2 && p.x < pl.x + pl.w - 2 &&
+          p.prevBottom <= pl.y + 6 && p.y + p.h >= pl.y) {
+        p.y = pl.y - p.h; p.vy = 0; p.onGround = true;
+      }
+    }
+    if (p.vx !== 0 && p.onGround) p.runPh += 0.32;
+    else if (p.onGround) p.runPh = 0;
+  }
+
+  function shoot(fromX, fromY, target, speed, big) {
+    var tx = target.x + 7, ty = target.y + 12;
+    var dx = tx - fromX, dy = ty - fromY;
+    var d = Math.sqrt(dx * dx + dy * dy) || 1;
+    projectiles.push({ x: fromX, y: fromY, vx: dx / d * speed, vy: dy / d * speed - 0.4,
+                       r: big ? 6 : 4, life: 220, big: !!big });
+  }
+
+  function stepEnemies() {
+    for (var i = 0; i < enemies.length; i++) {
+      var e = enemies[i];
+      if (e.dead) continue;
+      if (e.flash > 0) e.flash--;
+      var target = nearestPlayer(e.x + 10);
+      var dx = (target.x + 7) - (e.x + 10);
+      var dist = Math.abs(dx);
+      e.timer--;
+
+      if (e.kind === "walker") {
+        if (dist < 190) {                       // 靠近就朝玩家追
+          e.dir = dx > 0 ? 1 : -1;
+          e.x += e.dir * 0.85;
+        } else {                                 // 巡邏
+          e.x += e.dir * 0.45;
+          if (e.x < e.homeX - 55) e.dir = 1;
+          if (e.x > e.homeX + 55) e.dir = -1;
+        }
+      } else if (e.kind === "shooter") {
+        e.dir = dx > 0 ? 1 : -1;
+        if (dist > 120 && dist < 300) e.x += e.dir * 0.35;
+        e.shootCd--;
+        if (dist < 320 && e.shootCd <= 0) {
+          shoot(e.x + 10, e.y + 8, target, 2.5, false);
+          tone(740, 0.1, "square", 0.035, 420);
+          e.shootCd = 150;
+        }
+      } else if (e.kind === "dasher") {
+        if (e.state === "patrol") {
+          e.dir = dx > 0 ? 1 : -1;
+          if (dist < 210) e.x += e.dir * 0.6;
+          if (dist < 165 && e.timer <= 0) { e.state = "windup"; e.timer = 32; }
+        } else if (e.state === "windup") {      // 蓄力閃爍後衝刺
+          if (e.timer <= 0) { e.state = "dash"; e.timer = 26; tone(300, 0.14, "sawtooth", 0.04, 620); }
+        } else if (e.state === "dash") {
+          e.x += e.dir * 4.1;
+          if (e.timer <= 0) { e.state = "patrol"; e.timer = 110; }
+        }
+      }
+      e.x = Math.max(30, Math.min(1660, e.x));
+      e.y = GROUND - e.h + Math.round(Math.sin(t * 0.18 + e.homeX) * 1.5);
+
+      // 與玩家碰撞：踩頭打敗，側面碰到扣血
+      for (var pi = 0; pi < players.length; pi++) {
+        var p = players[pi];
+        if (!overlaps(p, e)) continue;
+        if (p.vy > 0.4 && p.prevBottom <= e.y + 13) {
+          p.vy = -7.2; p.onGround = false;
+          damageEnemy(e);
+          break;
+        } else {
+          hurtPlayer(p, e.x + 10);
+        }
+      }
+    }
+  }
+
+  function stepBoss() {
+    if (!boss || boss.dead) return;
+    if (boss.flash > 0) boss.flash--;
+    if (boss.invuln > 0) boss.invuln--;
+    var target = nearestPlayer(boss.x + 26);
+    var dx = (target.x + 7) - (boss.x + 26);
+
+    if (!boss.active) {
+      if (target.x > 1420) {
+        boss.active = true;
+        banner = LEVELS[level].bossName + " 出現了！踩它或用武器打它！";
+        bannerTimer = 150;
+        tone(196, 0.3, "sawtooth", 0.08);
+        setTimeout(function () { tone(147, 0.4, "sawtooth", 0.08); }, 220);
+      } else return;
+    }
+    boss.face = dx > 0 ? 1 : -1;
+    boss.timer--;
+    var aggression = 1 + level * 0.22;
+
+    if (boss.state === "idle") {                 // 朝玩家逼近
+      boss.x += boss.face * 0.75 * aggression;
+      if (boss.timer <= 0) {
+        var roll = Math.random();
+        if (roll < 0.38) { boss.state = "windup"; boss.timer = 34; }
+        else if (roll < 0.7) { boss.state = "shoot"; boss.timer = 10; }
+        else {
+          boss.state = "jump"; boss.vy = -8.8;
+          boss.vx = Math.max(-3.2, Math.min(3.2, dx / 42));
+          tone(260, 0.2, "square", 0.05, 520);
+        }
+      }
+    } else if (boss.state === "windup") {        // 蓄力後衝刺
+      if (boss.timer <= 0) {
+        boss.state = "dash"; boss.timer = 30;
+        tone(240, 0.22, "sawtooth", 0.06, 700);
+      }
+    } else if (boss.state === "dash") {
+      boss.x += boss.face * 4.3 * aggression;
+      if (boss.timer <= 0) { boss.state = "idle"; boss.timer = Math.round(85 / aggression); }
+    } else if (boss.state === "shoot") {
+      if (boss.timer === 5) {
+        shoot(boss.x + 26, boss.y + 18, target, 3.0, true);
+        var p2 = { x: target.x - 46, y: target.y, w: 14, h: 26 };
+        var p3 = { x: target.x + 46, y: target.y, w: 14, h: 26 };
+        shoot(boss.x + 26, boss.y + 18, p2, 3.0, true);
+        shoot(boss.x + 26, boss.y + 18, p3, 3.0, true);
+        tone(620, 0.14, "square", 0.05, 340);
+      }
+      if (boss.timer <= 0) { boss.state = "idle"; boss.timer = Math.round(95 / aggression); }
+    } else if (boss.state === "jump") {
+      boss.x += boss.vx;
+      boss.vy = Math.min(boss.vy + 0.42, 10);
+      boss.y += boss.vy;
+      if (boss.y + boss.h >= GROUND) {
+        boss.y = GROUND - boss.h; boss.vy = 0; boss.vx = 0;
+        boss.state = "idle"; boss.timer = Math.round(80 / aggression);
+        burst(boss.x + 26, GROUND - 2, "#c9a86a", 12);
+        tone(120, 0.2, "sine", 0.09, 60);
+        // 落地震波：站在地面太近會受傷
+        for (var pi = 0; pi < players.length; pi++) {
+          var pp = players[pi];
+          if (pp.onGround && Math.abs(pp.x + 7 - (boss.x + 26)) < 74) hurtPlayer(pp, boss.x + 26);
+        }
+      }
+    }
+    if (boss.state !== "jump") boss.y = GROUND - boss.h;
+    boss.x = Math.max(1450, Math.min(1836 - boss.w, boss.x));
+
+    // 與玩家碰撞
+    for (var i = 0; i < players.length; i++) {
+      var p = players[i];
+      if (!overlaps(p, boss)) continue;
+      if (p.vy > 0.4 && p.prevBottom <= boss.y + 16) {
+        p.vy = -8.2; p.onGround = false;
+        var wasDead = boss.dead;
+        damageBoss(p.x + 7);
+        if (!wasDead && boss.dead) return;
+      } else {
+        hurtPlayer(p, boss.x + 26);
+      }
+    }
+  }
+
+  function stepProjectiles() {
+    for (var i = projectiles.length - 1; i >= 0; i--) {
+      var pr = projectiles[i];
+      pr.x += pr.vx; pr.y += pr.vy; pr.vy += 0.045; pr.life--;
+      var gone = pr.life <= 0 || pr.y > GROUND + 4 || pr.x < 0 || pr.x > WORLD;
+      if (!gone) {
+        for (var pi = 0; pi < players.length; pi++) {
+          var p = players[pi];
+          if (pr.x > p.x - 2 && pr.x < p.x + p.w + 2 && pr.y > p.y && pr.y < p.y + p.h) {
+            hurtPlayer(p, pr.x - pr.vx * 4);
+            gone = true;
+            break;
+          }
+        }
+      }
+      if (gone) projectiles.splice(i, 1);
+    }
+  }
+
+  function step() {
+    if (state === "paused" || state === "menu") return;   // 暫停/選單：全部停住
+    t++;
+    if (bannerTimer > 0) bannerTimer--;
+
+    if (state === "levelClear") {
+      stateTimer++;
+      if (stateTimer % 30 === 0) burst(players[0].x + 40, players[0].y - 30,
+        ["#ffd166", "#ff7a59", "#7ae0c3", "#ff9ecb"][stateTimer % 4], 14);
+      if (stateTimer >= 170) { setupLevel(level + 1, true); state = "playing"; }
+    } else if (state === "won" || state === "gameOver") {
+      stateTimer++;
+      if (state === "won") {
+        endingTimer++;
+        // 煙火慶祝（Congratulations / Winner 階段最熱鬧，列表階段放慢）
+        var fwEvery = endingPhase < 2 ? 30 : 70;
+        if (endingPhase < 3 && stateTimer % fwEvery === 0)
+          burst(players[0].x + 7 + ((stateTimer * 37) % 200) - 100,
+                players[0].y - 50 - ((stateTimer * 13) % 50),
+                ["#ffd166", "#ff7a59", "#7ae0c3", "#ff9ecb"][stateTimer % 4], 14);
+        if (endingPhase === 0 && endingTimer >= 210) nextEndingPhase();       // 停留約 3.5 秒看清楚
+        else if (endingPhase === 1 && endingTimer >= 190) nextEndingPhase();  // Winner 停留約 3.2 秒
+        else if (endingPhase === 2) {
+          creditsY -= creditsFast ? 2.7 : 0.92;
+          // 最後一行捲到畫面中上、完整顯示過後才進總分畫面
+          if (creditsY + CREDITS_H < 118) nextEndingPhase();
+        }
+      }
+    } else if (state === "playing") {
+      for (var i = 0; i < players.length; i++) stepPlayer(players[i]);
+
+      // 2P 落後自動跟上，不被甩出畫面
+      if (players.length === 2) {
+        var a = players[0], b = players[1];
+        if (a.x - b.x > 350) b.x = a.x - 350;
+        if (b.x - a.x > 350) a.x = b.x - 350;
+      }
+
+      stepAttacks();
+      stepEnemies();
+      stepBoss();
+      stepProjectiles();
+
+      // 撿補血飲品：補 1 愛心（上限 5），滿血改給分數
+      for (var hi2 = 0; hi2 < heals.length; hi2++) {
+        var hd = heals[hi2];
+        if (hd.got) continue;
+        for (var hp2 = 0; hp2 < players.length; hp2++) {
+          var hpl = players[hp2];
+          if (Math.abs(hd.x - (hpl.x + 7)) < 17 && Math.abs(hd.y - (hpl.y + 13)) < 24) {
+            hd.got = true;
+            if (lives < 5) {
+              lives++;
+              floaters.push({ x: hd.x, y: hd.y - 18, life: 54, text: healName(hd.type) + " +1 ♥", color: "#ff9ecb" });
+              burst(hd.x, hd.y, "#ff9ecb", 14);
+              tone(659.25, 0.12, "sine", 0.07);
+              setTimeout(function () { tone(880, 0.12, "sine", 0.07); }, 90);
+              setTimeout(function () { tone(1318.5, 0.22, "sine", 0.07); }, 180);
+            } else {
+              score += 150;
+              floaters.push({ x: hd.x, y: hd.y - 18, life: 54, text: "滿血！+150", color: "#ffd166" });
+              burst(hd.x, hd.y, "#ffd166", 12);
+              tone(880, 0.12, "square", 0.06);
+              setTimeout(function () { tone(1174.7, 0.18, "square", 0.06); }, 90);
+            }
+            break;
+          }
+        }
+      }
+      // 撿武器：裝備到手上（換掉舊的）
+      for (var wi2 = 0; wi2 < weaponPickups.length; wi2++) {
+        var wd = weaponPickups[wi2];
+        if (wd.got) continue;
+        for (var wp2 = 0; wp2 < players.length; wp2++) {
+          var wpl = players[wp2];
+          if (Math.abs(wd.x - (wpl.x + 7)) < 17 && Math.abs(wd.y - (wpl.y + 13)) < 24) {
+            wd.got = true;
+            var had = wpl.weapons.some(function (x) { return x.type === wd.type; });
+            addWeapon(wpl, wd.type, WEAPONS[wd.type].uses, true);  // 都帶著，舊的不消失
+            floaters.push({ x: wd.x, y: wd.y - 20, life: 58,
+                            text: (had ? "疊加 " : "撿到 ") + WEAPONS[wd.type].name +
+                              " ×" + wpl.weapon.uses + (wpl.weapons.length > 1
+                                ? "（" + (wpl.idx === 0 ? "Q" : ".") + " 切換）" : ""),
+                            color: "#7ae0c3" });
+            burst(wd.x, wd.y, "#7ae0c3", 12);
+            tone(587.33, 0.1, "square", 0.06);
+            setTimeout(function () { tone(880, 0.16, "square", 0.06); }, 80);
+            break;
+          }
+        }
+      }
+
+      // 收集小吃（任一玩家）
+      for (var f = 0; f < foods.length; f++) {
+        var fd = foods[f];
+        if (fd.got) continue;
+        for (var pi = 0; pi < players.length; pi++) {
+          var p = players[pi];
+          if (Math.abs(fd.x - (p.x + 7)) < 16 && Math.abs(fd.y - (p.y + 13)) < 22) {
+            fd.got = true; collected++; totalCollected++; score += 100;
+            burst(fd.x, fd.y, "#ffd166", 12);
+            floaters.push({ x: fd.x, y: fd.y - 14, life: 44, text: "+100", color: "#ffd166" });
+            tone(880, 0.1, "square", 0.06);
+            setTimeout(function () { tone(1318.5, 0.18, "square", 0.06); }, 80);
+            break;
+          }
+        }
+      }
+    }
+
+    // 相機跟隨玩家（2P 跟隨兩人中間）
+    var midX = 0;
+    for (var m = 0; m < players.length; m++) midX += players[m].x + 7;
+    midX /= Math.max(1, players.length);
+    var targetCam = Math.max(0, Math.min(WORLD - W, midX - W / 2));
+    camX += (targetCam - camX) * 0.14;
+    if (Math.abs(targetCam - camX) < 0.4) camX = targetCam;
+
+    for (var q = particles.length - 1; q >= 0; q--) {
+      var pt = particles[q];
+      pt.x += pt.vx; pt.y += pt.vy; pt.vy += 0.05; pt.life--;
+      if (pt.life <= 0) particles.splice(q, 1);
+    }
+    for (var r = floaters.length - 1; r >= 0; r--) {
+      floaters[r].y -= 0.45; floaters[r].life--;
+      if (floaters[r].life <= 0) floaters.splice(r, 1);
+    }
+  }
+
+  // ---------- 繪圖 ----------
+  function rect(x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
+  function glow(x, y, r, color, alpha) {
+    var g = ctx.createRadialGradient(x, y, 1, x, y, r);
+    g.addColorStop(0, color); g.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.save(); ctx.globalAlpha = alpha; ctx.fillStyle = g;
+    ctx.fillRect(x - r, y - r, r * 2, r * 2); ctx.restore();
+  }
+  var FONT = "'PingFang TC','Microsoft JhengHei','Noto Sans TC',sans-serif";
+
+  function drawFood(x, y, type, bob) {
+    y = Math.round(y + bob);
+    glow(x, y, 17, "rgba(255,190,80,0.55)", 0.5);
+    if (type === "tea") {
+      rect(x - 5, y - 8, 10, 3, "#f3e3c2");
+      rect(x + 1, y - 14, 3, 7, "#e04a5a");
+      rect(x - 5, y - 5, 10, 13, "#e8b06a");
+      rect(x - 5, y - 5, 10, 3, "#f6d49a");
+      rect(x - 4, y + 4, 3, 3, "#2b1a12"); rect(x + 1, y + 4, 3, 3, "#2b1a12");
+      rect(x - 1, y + 1, 3, 3, "#2b1a12");
+      rect(x - 3, y - 3, 2, 8, "rgba(255,255,255,0.45)");
+    } else if (type === "chicken") {
+      rect(x - 2, y + 3, 4, 9, "#e8d9b0");
+      rect(x - 8, y - 9, 16, 13, "#c96a1e");
+      rect(x - 8, y - 9, 16, 4, "#e08a2e");
+      rect(x - 6, y - 6, 3, 3, "#f2a84a"); rect(x + 2, y - 4, 3, 3, "#a8521a");
+      rect(x - 3, y - 1, 3, 3, "#f2a84a"); rect(x + 4, y + 0, 3, 3, "#f2a84a");
+      rect(x - 8, y + 2, 16, 2, "#9c4f16");
+    } else if (type === "sausage") {
+      rect(x - 1, y + 2, 3, 13, "#c9a86a");
+      rect(x - 5, y - 13, 10, 17, "#a83a2a");
+      rect(x - 5, y - 13, 10, 4, "#c94f38");
+      rect(x - 3, y - 10, 3, 12, "rgba(255,200,160,0.55)");
+      rect(x - 5, y - 6, 10, 2, "#7a281c"); rect(x - 5, y - 1, 10, 2, "#7a281c");
+    } else if (type === "steak") {
+      rect(x - 9, y - 7, 18, 13, "#8f3a30");
+      rect(x - 9, y - 7, 18, 4, "#b05244");
+      rect(x - 6, y - 4, 12, 7, "#c96a5a");
+      rect(x - 2, y - 3, 5, 5, "#f3e3c2");
+      rect(x - 6, y + 0, 3, 2, "#e8a08a"); rect(x + 4, y - 5, 3, 2, "#e8a08a");
+      rect(x - 9, y + 4, 18, 2, "#6e2a22");
+    } else {
+      rect(x - 1, y - 2, 3, 16, "#c9a86a");
+      var cols = ["#d92b2b", "#e8402f", "#d92b2b"];
+      for (var i = 0; i < 3; i++) {
+        var cy = y - 12 + i * 8;
+        rect(x - 5, cy - 4, 11, 9, cols[i]);
+        rect(x - 3, cy - 3, 3, 3, "#ffb3a0");
+      }
+    }
+  }
+
+  // 補血飲品：粉紅光暈 + 愛心 +1 徽章，和計分小吃明顯區分
+  function drawHeal(x, y, type, bob) {
+    y = Math.round(y + bob);
+    glow(x, y, 20, "rgba(255,110,160,0.65)", 0.65);
+    if (type === "boba") {            // 珍珠奶茶
+      rect(x - 6, y - 9, 12, 3, "#f3e3c2");
+      rect(x + 2, y - 15, 3, 7, "#ff5a8a");
+      rect(x - 6, y - 6, 12, 15, "#e8b06a");
+      rect(x - 6, y - 6, 12, 4, "#f6d49a");
+      rect(x - 4, y + 5, 3, 3, "#2b1a12"); rect(x + 2, y + 5, 3, 3, "#2b1a12");
+      rect(x - 1, y + 2, 3, 3, "#2b1a12");
+    } else if (type === "wintermelon") {  // 冬瓜茶
+      rect(x - 6, y - 9, 12, 3, "#d8e8c8");
+      rect(x + 2, y - 15, 3, 7, "#2e7d6b");
+      rect(x - 6, y - 6, 12, 15, "#8a5a2e");
+      rect(x - 6, y - 6, 12, 4, "#b07c40");
+      rect(x - 4, y + 0, 8, 3, "#6e4520");
+      rect(x - 3, y - 3, 2, 10, "rgba(255,255,255,0.4)");
+    } else {                          // 檸檬愛玉
+      rect(x - 7, y - 4, 14, 12, "#f2d24a");
+      rect(x - 7, y - 4, 14, 3, "#f7e58a");
+      rect(x - 5, y + 1, 4, 4, "#fff3c4"); rect(x + 2, y + 3, 4, 4, "#e8c93a");
+      rect(x - 2, y - 11, 5, 6, "#ffe97a");   // 檸檬片
+      rect(x - 1, y - 10, 3, 4, "#fff8c8");
+      rect(x + 4, y - 13, 3, 9, "#e04a5a");
+    }
+    // 愛心 +1 徽章（右上角跳動）
+    var by = y - 16 + Math.round(Math.sin(t * 0.14) * 1.5);
+    ctx.save();
+    ctx.fillStyle = "#ff5a8a";
+    ctx.beginPath(); ctx.arc(x + 11, by, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#fff3d6"; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 8px " + FONT;
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("+1♥", x + 11, by + 0.5);
+    ctx.restore();
+  }
+
+  // 武器外觀（以握柄原點、朝右上方向繪製；scale 用於地面/手上大小）
+  function drawWeaponShape(type) {
+    if (type === "tanghulu") {        // 糖葫蘆串：竹籤 + 三顆紅果
+      rect(0, -1, 22, 2, "#c9a86a");
+      var cols = ["#d92b2b", "#e8402f", "#d92b2b"];
+      for (var i = 0; i < 3; i++) {
+        var cx = 9 + i * 7;
+        rect(cx - 4, -5, 8, 9, cols[i]);
+        rect(cx - 2, -4, 3, 3, "#ffb3a0");
+      }
+    } else if (type === "sausageStick") {  // 烤香腸串：長籤 + 香腸
+      rect(0, -1, 26, 2, "#c9a86a");
+      rect(10, -5, 17, 9, "#a83a2a");
+      rect(10, -5, 17, 3, "#c94f38");
+      rect(12, -3, 13, 2, "rgba(255,200,160,0.6)");
+      rect(16, -5, 2, 9, "#7a281c"); rect(22, -5, 2, 9, "#7a281c");
+    } else if (type === "ring") {     // 套圈圈：彩色圈圈
+      ctx.save();
+      ctx.strokeStyle = "#4ad6c2"; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.arc(10, 0, 8, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = "#ff5a8a"; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.arc(10, 0, 8, -0.6, 0.9); ctx.stroke();
+      ctx.restore();
+    } else {                          // 烤玉米：玉米棒 + 籤
+      rect(0, -1, 10, 2, "#c9a86a");
+      rect(8, -5, 18, 10, "#f2b51e");
+      rect(8, -5, 18, 3, "#ffd166");
+      for (var k = 0; k < 4; k++) rect(11 + k * 4, -4, 2, 8, "#d99a10");
+      rect(8, 3, 18, 2, "#b07c10");
+    }
+  }
+  // 地面武器：光暈 + 上下浮動 + 名稱牌
+  function drawWeaponPickup(x, y, type, bob) {
+    y = Math.round(y + bob);
+    glow(x, y, 19, "rgba(90,220,190,0.55)", 0.55);
+    ctx.save();
+    ctx.translate(x - 10, y + 6);
+    ctx.rotate(-0.7);
+    drawWeaponShape(type);
+    ctx.restore();
+    ctx.save();
+    ctx.font = "bold 9px " + FONT;
+    var label = WEAPONS[type].name;
+    var tw = ctx.measureText(label).width + 8;
+    ctx.fillStyle = "rgba(10,20,18,0.78)";
+    ctx.fillRect(x - tw / 2, y - 24, tw, 12);
+    ctx.strokeStyle = "rgba(122,224,195,0.8)"; ctx.lineWidth = 1;
+    ctx.strokeRect(x - tw / 2, y - 24, tw, 12);
+    ctx.fillStyle = "#b8f2e2";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(label, x, y - 17.5);
+    ctx.restore();
+  }
+
+  function drawStall(st, sx) {
+    var base = GROUND;
+    rect(sx + 8, base - 62, 164, 62, "#3a2a3a");
+    var g = ctx.createLinearGradient(0, base - 62, 0, base);
+    g.addColorStop(0, "rgba(255,190,100,0.55)"); g.addColorStop(1, "rgba(255,140,60,0.12)");
+    ctx.fillStyle = g; ctx.fillRect(sx + 14, base - 58, 152, 40);
+    rect(sx + 8, base - 96, 5, 96, "#5a3d22"); rect(sx + 167, base - 96, 5, 96, "#5a3d22");
+    for (var i = 0; i < 12; i++)
+      rect(sx + i * 15, base - 104 + Math.abs(i - 5.5) * 0.8, 15, 14, i % 2 ? st.awn2 : st.awn);
+    rect(sx - 2, base - 92, 184, 4, st.awn);
+    rect(sx + 34, base - 130, 112, 24, st.sign);
+    rect(sx + 34, base - 130, 112, 3, "#ffd98a");
+    rect(sx + 34, base - 109, 112, 3, "#ffd98a");
+    ctx.fillStyle = "#ffe9b8";
+    ctx.font = "bold 15px " + FONT;
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(st.name, sx + 90, base - 117);
+    for (var l = 0; l < 4; l++) {
+      var lx = sx + 34 + l * 38;
+      rect(lx, base - 90, 2, 6, "#2b2b2b");
+      glow(lx + 1, base - 78, 20, "rgba(255,180,80,0.6)", 0.55);
+      rect(lx - 4, base - 84, 10, 11, "#ffcf7a");
+      rect(lx - 2, base - 82, 6, 7, "#fff0c0");
+    }
+    rect(sx + 14, base - 34, 152, 10, "#7a4a26");
+    rect(sx + 14, base - 34, 152, 3, "#a86a36");
+    rect(sx + 14, base - 24, 152, 24, "#4a2f1c");
+    for (var f = 0; f < 7; f++) {
+      var fx = sx + 26 + f * 20;
+      rect(fx, base - 42, 13, 8, ["#e8b06a", "#c96a1e", "#d92b2b", "#e8d9b0", "#7ab648", "#e04a5a", "#f2a84a"][f]);
+      rect(fx + 2, base - 45, 9, 3, "rgba(255,240,200,0.85)");
+    }
+    var ph = (t * 0.03 + st.x) % 1;
+    ctx.save(); ctx.globalAlpha = 0.35 * (1 - ph);
+    rect(sx + 60 + Math.sin(t * 0.05 + st.x) * 3, base - 52 - ph * 16, 5, 5, "#ffffff");
+    rect(sx + 116 - Math.sin(t * 0.04 + st.x) * 3, base - 50 - ((ph + 0.5) % 1) * 16, 4, 4, "#ffffff");
+    ctx.restore();
+    ctx.save(); ctx.globalAlpha = 0.22; ctx.fillStyle = st.glow;
+    ctx.fillRect(sx + 22, base + 4, 136, 5);
+    ctx.globalAlpha = 0.12; ctx.fillRect(sx + 40, base + 12, 100, 4);
+    ctx.restore();
+  }
+
+  function drawPlayer(p, sx) {
+    if (p.invuln > 0 && Math.floor(t / 4) % 2 === 0 && state === "playing") return; // 受傷閃爍
+    var x = Math.round(sx), y = Math.round(p.y);
+    var running = p.vx !== 0 && p.onGround;
+    var legSwing = running ? Math.round(Math.sin(p.runPh) * 4) : 0;
+    var bob = running ? Math.abs(Math.round(Math.sin(p.runPh) * 1.5)) : 0;
+    var air = !p.onGround;
+    ctx.save(); ctx.globalAlpha = 0.35; ctx.fillStyle = "#000";
+    ctx.beginPath(); ctx.ellipse(x + 7, GROUND + 6, 10, 3, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    // 1P / 2P 標籤
+    ctx.font = "bold 9px " + FONT;
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillStyle = "rgba(10,6,20,0.65)";
+    ctx.fillRect(x + 1, y - 15 - bob, 13, 10);
+    ctx.fillStyle = p.labelColor;
+    ctx.fillText(p.label, x + 7.5, y - 9.5 - bob);
+    ctx.save();
+    if (p.face < 0) { ctx.translate(x + 14, 0); ctx.scale(-1, 1); x = 0; }
+    var top = y - bob;
+    var scarfWave = Math.round(Math.sin(t * 0.25 + p.idx * 2) * 2) - (running ? 2 : 0);
+    rect(x - 8, top + 9 + scarfWave, 9, 4, p.scarf);
+    rect(x - 11, top + 11 + scarfWave * 2, 5, 4, p.scarfLo);
+    if (air) {
+      rect(x + 2, top + 19, 5, 6, "#2c3e63"); rect(x + 8, top + 18, 5, 5, "#22314f");
+      rect(x + 2, top + 24, 6, 3, "#e8e8e8"); rect(x + 8, top + 22, 6, 3, "#e8e8e8");
+    } else {
+      rect(x + 3 + legSwing, top + 19, 5, 6, "#2c3e63");
+      rect(x + 7 - legSwing, top + 19, 5, 6, "#22314f");
+      rect(x + 3 + legSwing, top + 24, 6, 3, "#e8e8e8");
+      rect(x + 7 - legSwing, top + 24, 6, 3, "#d8d8d8");
+    }
+    rect(x + 2, top + 10, 11, 11, p.jacket);
+    rect(x + 2, top + 10, 11, 3, p.jacketHi);
+    rect(x + 6, top + 10, 3, 11, p.jacketLo);
+    var armSwing = running ? Math.round(Math.sin(p.runPh) * 3) : 0;
+    rect(x + 10, top + 11 - armSwing, 4, 8, p.jacketLo);
+    rect(x + 10, top + 18 - armSwing, 4, 3, "#f2c49b");
+    rect(x + 2, top, 11, 10, "#f2c49b");
+    rect(x + 2, top, 11, 4, p.idx === 0 ? "#33241a" : "#1c2a3a");
+    rect(x + 2, top + 4, 3, 4, p.idx === 0 ? "#33241a" : "#1c2a3a");
+    if (p.idx === 1) rect(x + 1, top - 2, 13, 3, "#ff7ab0");   // 2P 粉紅帽
+    rect(x + 9, top + 5, 2, 3, "#1c1410");
+    rect(x + 8, top + 8, 3, 2, "#e89a7a");
+    rect(x + 2, top + 9, 11, 3, p.scarf);
+    // 手上武器 / 空手揮擊（跟著朝向，攻擊時揮動）
+    var handX = x + 12, handY = top + 15 - armSwing;
+    var swinging = p.attackAnim > 0;
+    var prog = swinging ? 1 - p.attackAnim / 13 : 0;
+    if (swinging && p.weapon && WEAPONS[p.weapon.type].kind === "melee") {
+      // 揮擊弧光
+      ctx.save();
+      ctx.globalAlpha = 0.55 * (1 - prog);
+      ctx.strokeStyle = "#b8f2e2"; ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(x + 7, top + 13, WEAPONS[p.weapon.type].range * 0.72,
+              -1.5 + prog * 1.9, -0.7 + prog * 1.9);
+      ctx.stroke();
+      ctx.restore();
+    }
+    if (p.weapon) {
+      ctx.save();
+      ctx.translate(handX, handY);
+      ctx.rotate(swinging ? -1.9 + prog * 2.5 : -0.85 + Math.sin(t * 0.08 + p.idx) * 0.06);
+      drawWeaponShape(p.weapon.type);
+      ctx.restore();
+      rect(handX - 2, handY - 2, 4, 4, "#f2c49b");   // 握住的手
+    } else if (swinging) {
+      // 空手揮拳
+      var punch = Math.round(Math.sin(prog * Math.PI) * 9);
+      rect(x + 12, top + 12, 4 + punch, 4, p.jacketLo);
+      rect(x + 15 + punch, top + 11, 5, 5, "#f2c49b");
+    }
+    ctx.restore();
+  }
+
+  // 小怪：迷你版關卡食物 / 辣椒射手
+  function drawEnemy(e, sx) {
+    var x = Math.round(sx), y = Math.round(e.y);
+    var flash = e.flash > 0 || (e.state === "windup" && Math.floor(t / 3) % 2 === 0);
+    ctx.save(); ctx.globalAlpha = 0.32; ctx.fillStyle = "#000";
+    ctx.beginPath(); ctx.ellipse(x + 10, GROUND + 5, 10, 3, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    var stepPh = Math.round(Math.sin(t * 0.3 + e.homeX) * 2);
+    rect(x + 3 + stepPh, y + 20, 5, 4, "#3a2a3a");
+    rect(x + 12 - stepPh, y + 20, 5, 4, "#2c2030");
+    var type = LEVELS[level].bossType;
+    if (e.kind === "shooter") {
+      rect(x + 4, y + 2, 12, 19, "#d92b2b");                 // 辣椒身體
+      rect(x + 4, y + 2, 12, 5, "#e8402f");
+      rect(x + 6, y + 5, 3, 13, "rgba(255,190,160,0.6)");
+      rect(x + 7, y - 3, 6, 6, "#2e7d3a");                   // 辣椒蒂
+      rect(x + 9, y - 6, 3, 4, "#2e7d3a");
+    } else if (type === "chicken") {
+      rect(x + 1, y + 1, 18, 20, "#c96a1e");
+      rect(x + 1, y + 1, 18, 6, "#e08a2e");
+      rect(x + 3, y + 5, 4, 4, "#f2a84a"); rect(x + 12, y + 10, 4, 4, "#a8521a");
+      rect(x + 5, y + 14, 4, 4, "#f2a84a");
+    } else if (type === "sausage") {
+      rect(x + 4, y - 2, 12, 23, "#a83a2a");
+      rect(x + 4, y - 2, 12, 5, "#c94f38");
+      rect(x + 6, y + 1, 3, 17, "rgba(255,200,160,0.55)");
+      rect(x + 4, y + 7, 12, 2, "#7a281c"); rect(x + 4, y + 14, 12, 2, "#7a281c");
+    } else {
+      rect(x, y + 2, 20, 19, "#8f3a30");
+      rect(x, y + 2, 20, 6, "#b05244");
+      rect(x + 3, y + 6, 14, 11, "#c96a5a");
+      rect(x + 8, y + 8, 5, 6, "#f3e3c2");
+    }
+    if (e.kind === "dasher") rect(x + 1, y + 3, 18, 4, "#31549e");  // 衝刺小怪藍頭巾
+    // 兇眼 + 嘴
+    var ex = e.dir > 0 ? x + 11 : x + 4;
+    rect(ex, y + 8, 3, 4, "#ffffff"); rect(ex + (e.dir > 0 ? 1 : 0), y + 9, 2, 3, "#1c1410");
+    rect(ex - 1, y + 6, 5, 2, "#1c1410");
+    rect(x + 7, y + 16, 7, 2, "#571d10");
+    rect(x + 8, y + 18, 2, 2, "#ffffff"); rect(x + 11, y + 18, 2, 2, "#ffffff");
+    if (flash) { ctx.save(); ctx.globalAlpha = 0.65; rect(x, y - 2, 20, 26, "#ffffff"); ctx.restore(); }
+  }
+
+  function drawBoss(sx) {
+    if (!boss || boss.dead) return;
+    var x = Math.round(sx), y = Math.round(boss.y);
+    var type = LEVELS[level].bossType;
+    var windup = boss.state === "windup";
+    var shake = windup ? Math.round(Math.sin(t * 1.4) * 2) : 0;
+    x += shake;
+    ctx.save(); ctx.globalAlpha = 0.4; ctx.fillStyle = "#000";
+    ctx.beginPath(); ctx.ellipse(x + 26, GROUND + 6, 26, 4, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    var stepPh = boss.state === "idle" && boss.active ? Math.round(Math.sin(t * 0.22) * 3) : 0;
+    rect(x + 10 + stepPh, y + 54, 10, 8, "#3a2a3a");
+    rect(x + 32 - stepPh, y + 54, 10, 8, "#2c2030");
+    rect(x + 9 + stepPh, y + 60, 13, 4, "#571d10");
+    rect(x + 31 - stepPh, y + 60, 13, 4, "#571d10");
+    // 手臂
+    var armY = windup ? -6 : Math.round(Math.sin(t * 0.15) * 3);
+    rect(x - 7, y + 26 + armY, 9, 20, type === "sausage" ? "#8f3226" : type === "steak" ? "#7a322a" : "#a8521a");
+    rect(x + 50, y + 26 - armY, 9, 20, type === "sausage" ? "#8f3226" : type === "steak" ? "#7a322a" : "#a8521a");
+    rect(x - 8, y + 44 + armY, 10, 8, "#f2c49b");
+    rect(x + 50, y + 44 - armY, 10, 8, "#f2c49b");
+    // 身體
+    if (type === "chicken") {
+      rect(x + 2, y + 6, 48, 50, "#c96a1e");
+      rect(x + 2, y + 6, 48, 14, "#e08a2e");
+      rect(x + 6, y + 16, 8, 8, "#f2a84a"); rect(x + 34, y + 26, 8, 8, "#a8521a");
+      rect(x + 12, y + 38, 8, 8, "#f2a84a"); rect(x + 38, y + 44, 7, 7, "#f2a84a");
+      rect(x + 2, y + 50, 48, 6, "#9c4f16");
+    } else if (type === "sausage") {
+      rect(x + 10, y + 2, 32, 56, "#a83a2a");
+      rect(x + 10, y + 2, 32, 12, "#c94f38");
+      rect(x + 15, y + 6, 7, 46, "rgba(255,200,160,0.5)");
+      rect(x + 10, y + 24, 32, 4, "#7a281c");
+      rect(x + 10, y + 40, 32, 4, "#7a281c");
+    } else {
+      rect(x, y + 8, 52, 48, "#8f3a30");
+      rect(x, y + 8, 52, 13, "#b05244");
+      rect(x + 6, y + 16, 40, 32, "#c96a5a");
+      rect(x + 20, y + 22, 13, 18, "#f3e3c2");
+      rect(x + 9, y + 34, 8, 4, "#e8a08a"); rect(x + 36, y + 20, 8, 4, "#e8a08a");
+      rect(x, y + 50, 52, 6, "#6e2a22");
+    }
+    // 王冠
+    var cx = x + 26;
+    rect(cx - 13, y - 8, 26, 8, "#f2b51e");
+    rect(cx - 13, y - 14, 6, 7, "#f2b51e");
+    rect(cx - 3, y - 16, 6, 9, "#f2b51e");
+    rect(cx + 7, y - 14, 6, 7, "#f2b51e");
+    rect(cx - 3, y - 6, 6, 4, "#e04a5a");
+    // 兇臉
+    var look = boss.face > 0 ? 3 : -3;
+    rect(cx - 14 + look, y + 20, 8, 9, "#ffffff");
+    rect(cx + 6 + look, y + 20, 8, 9, "#ffffff");
+    rect(cx - 11 + look * 2, y + 23, 4, 5, "#1c1410");
+    rect(cx + 9 + look * 2, y + 23, 4, 5, "#1c1410");
+    rect(cx - 16 + look, y + 16, 11, 3, "#1c1410");
+    rect(cx + 5 + look, y + 16, 11, 3, "#1c1410");
+    rect(cx - 10, y + 38, 20, 4, "#571d10");
+    rect(cx - 8, y + 42, 4, 4, "#ffffff"); rect(cx + 4, y + 42, 4, 4, "#ffffff");
+    if (boss.flash > 0 || (windup && Math.floor(t / 3) % 2 === 0)) {
+      ctx.save(); ctx.globalAlpha = boss.flash > 0 ? 0.6 : 0.3;
+      rect(x - 4, y - 10, 60, 72, "#ffffff"); ctx.restore();
+    }
+  }
+
+  // ---------- 破關結尾繪圖 ----------
+  function easeOutBack(p) {
+    var c = 1.70158, q = p - 1;
+    return 1 + (c + 1) * q * q * q + c * q * q;
+  }
+  function drawSparkles(cx, cy, radius, n) {
+    for (var i = 0; i < n; i++) {
+      var a = (i / n) * Math.PI * 2 + t * 0.012;
+      var r = radius + Math.sin(t * 0.06 + i * 1.7) * 7;
+      var x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r * 0.52;
+      var s = 2 + (i % 3);
+      ctx.save();
+      ctx.globalAlpha = 0.55 + 0.45 * Math.abs(Math.sin(t * 0.07 + i * 2.1));
+      rect(x - s, y - 1, s * 2, 2, i % 2 ? "#ffd166" : "#ff9ecb");
+      rect(x - 1, y - s, 2, s * 2, i % 2 ? "#ffd166" : "#ff9ecb");
+      ctx.restore();
+    }
+  }
+  // 大字從畫面正中間小到大彈出（pop-in from center）
+  function drawCenterPop(text, fontPx, color, sub, sub2) {
+    var p = Math.min(1, endingTimer / 40);
+    var scale = Math.max(0.01, easeOutBack(p));
+    var alpha = Math.min(1, endingTimer / 16);
+    ctx.save();
+    ctx.fillStyle = "rgba(8,5,20,0.58)";
+    ctx.fillRect(0, 0, W, H);
+    glow(W / 2, H / 2 - 14, 150, "rgba(255,180,70,0.55)", 0.55 * alpha);
+    drawSparkles(W / 2, H / 2 - 14, 168, 14);
+    ctx.translate(W / 2, H / 2 - 14);
+    ctx.scale(scale, scale);
+    ctx.globalAlpha = alpha;
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = "bold " + fontPx + "px " + FONT;
+    ctx.lineWidth = Math.max(3, fontPx / 9);
+    ctx.strokeStyle = "#571d10";
+    ctx.strokeText(text, 0, 0);
+    var g = ctx.createLinearGradient(0, -fontPx / 2, 0, fontPx / 2);
+    g.addColorStop(0, "#fff3c4"); g.addColorStop(0.55, color); g.addColorStop(1, "#ff8a3a");
+    ctx.fillStyle = g;
+    ctx.fillText(text, 0, 0);
+    ctx.restore();
+    if (endingTimer > 34) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, (endingTimer - 34) / 22);
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.font = "bold 15px " + FONT;
+      ctx.fillStyle = "#ffe9b8";
+      ctx.fillText(sub, W / 2, H / 2 + 30);
+      ctx.font = "13px " + FONT;
+      ctx.fillStyle = "#cfd4ff";
+      ctx.fillText(sub2, W / 2, H / 2 + 54);
+      ctx.restore();
+    }
+  }
+  function drawCredits() {
+    ctx.save();
+    ctx.fillStyle = "rgba(6,4,18,0.90)";
+    ctx.fillRect(0, 0, W, H);
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    var y = creditsY;
+    ctx.font = "bold 21px " + FONT;
+    ctx.fillStyle = "#ffd166";
+    ctx.fillText("STAFF CREDITS", W / 2, y);
+    rect(W / 2 - 62, y + 17, 124, 2, "#b8321f");
+    y += 52;
+    for (var i = 0; i < CREDITS.length; i++) {
+      ctx.font = "bold 10px " + FONT;
+      ctx.fillStyle = "#ffb36b";
+      ctx.fillText(CREDITS[i][0], W / 2, y);
+      ctx.font = "bold " + (CREDITS[i][1].length > 34 ? 13 : 16) + "px " + FONT;
+      ctx.fillStyle = "#fff3d6";
+      ctx.fillText(CREDITS[i][1], W / 2, y + 17);
+      y += 37;
+    }
+    y += 8;
+    ctx.font = "bold 20px " + FONT;
+    ctx.fillStyle = "#ffd166";
+    ctx.fillText("Thanks for Playing!", W / 2, y);
+    ctx.font = "13px " + FONT;
+    ctx.fillStyle = "#cfd4ff";
+    ctx.fillText("臺灣夜市橫向捲軸", W / 2, y + 26);
+    // 上下緣淡出，讓捲動進出更像一般遊戲片尾
+    var fadeT = ctx.createLinearGradient(0, 0, 0, 44);
+    fadeT.addColorStop(0, "rgba(6,4,18,1)"); fadeT.addColorStop(1, "rgba(6,4,18,0)");
+    ctx.fillStyle = fadeT; ctx.fillRect(0, 0, W, 44);
+    var fadeB = ctx.createLinearGradient(0, H - 44, 0, H);
+    fadeB.addColorStop(0, "rgba(6,4,18,0)"); fadeB.addColorStop(1, "rgba(6,4,18,1)");
+    ctx.fillStyle = fadeB; ctx.fillRect(0, H - 44, W, 44);
+    ctx.font = "11px " + FONT;
+    ctx.fillStyle = "rgba(207,212,255,0.85)";
+    ctx.fillText(creditsFast ? "加速捲動中 ×3（再點一次恢復）" : "點擊畫面或按 Enter 加速", W / 2, H - 13);
+    ctx.restore();
+  }
+  function drawEnding() {
+    if (endingPhase === 0) {
+      drawCenterPop("Congratulations!", 37, "#ffd166",
+        "You cleared all three night-market levels!",
+        "三關 BOSS 全部打敗，太厲害了！");
+    } else if (endingPhase === 1) {
+      drawCenterPop("Winner", 62, "#ffd166",
+        "Champion of the Taiwan Night Market",
+        "夜市冠軍就是你！");
+      // 王冠在 Winner 上方輕輕跳動
+      var bobY = Math.round(Math.sin(t * 0.09) * 3);
+      var cx = W / 2, cy = H / 2 - 72 + bobY;
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, endingTimer / 20);
+      rect(cx - 20, cy, 40, 11, "#f2b51e");
+      rect(cx - 20, cy - 10, 9, 11, "#f2b51e");
+      rect(cx - 5, cy - 14, 10, 15, "#f2b51e");
+      rect(cx + 11, cy - 10, 9, 11, "#f2b51e");
+      rect(cx - 4, cy + 3, 8, 5, "#e04a5a");
+      rect(cx - 15, cy + 3, 5, 5, "#4ad6c2");
+      rect(cx + 10, cy + 3, 5, 5, "#4ad6c2");
+      ctx.restore();
+    } else if (endingPhase === 2) {
+      drawCredits();
+    } else {
+      ctx.save();
+      ctx.fillStyle = "rgba(10,6,20,0.55)";
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = "rgba(30,16,28,0.94)";
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(110, 62, 260, 118, 14); else ctx.rect(110, 62, 260, 118);
+      ctx.fill();
+      ctx.strokeStyle = "#ffd98a"; ctx.lineWidth = 2.5; ctx.stroke();
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillStyle = "#ffe9b8";
+      ctx.font = "bold 23px " + FONT;
+      ctx.fillText("Thanks for Playing!", W / 2, 94);
+      ctx.font = "bold 15px " + FONT;
+      ctx.fillStyle = "#ffd166";
+      ctx.fillText("總分 " + score + "　小吃收集 " + totalCollected + " 個", W / 2, 126);
+      ctx.font = "13px " + FONT;
+      ctx.fillStyle = "#cfd4ff";
+      ctx.fillText("三關 BOSS 全打敗，逛完夜市了！", W / 2, 152);
+      ctx.restore();
+    }
+  }
+
+  function draw() {
+    ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+    var cam = Math.round(camX);
+    var def = LEVELS[level];
+    var sky = ctx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, def.sky[0]); sky.addColorStop(0.55, def.sky[1]); sky.addColorStop(1, def.sky[2]);
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+    for (var i = 0; i < stars.length; i++) {
+      var st = stars[i];
+      var sx = ((st.x - cam * 0.12) % 960 + 960) % 960 - 240;
+      if (sx < -2 || sx > W + 2) continue;
+      var tw = 0.45 + 0.55 * Math.abs(Math.sin(t * 0.03 + st.b * 9));
+      ctx.save(); ctx.globalAlpha = tw * (0.4 + st.b * 0.6);
+      rect(sx, st.y, st.b > 0.8 ? 2 : 1, st.b > 0.8 ? 2 : 1, "#fff6d8");
+      ctx.restore();
+    }
+    var mx = 412 - cam * 0.05;
+    glow(mx, 34, 34, "rgba(255,240,190,0.5)", 0.6);
+    ctx.fillStyle = "#f7ecc4";
+    ctx.beginPath(); ctx.arc(mx, 34, 13, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#e6d5a4";
+    ctx.beginPath(); ctx.arc(mx - 4, 30, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(mx + 5, 39, 2, 0, Math.PI * 2); ctx.fill();
+
+    var bOff = cam * 0.35;
+    for (var b = 0; b < buildings.length; b++) {
+      var bd = buildings[b], bx = bd.x - bOff;
+      if (bx + bd.w < -10 || bx > W + 10) continue;
+      rect(bx, GROUND - bd.h, bd.w, bd.h, "#232a52");
+      rect(bx, GROUND - bd.h, bd.w, 3, "#2e3768");
+      for (var wi = 0; wi < bd.wins.length; wi++) {
+        var wn = bd.wins[wi];
+        rect(bx + wn.x, GROUND - bd.h + wn.y, 5, 6, wn.warm ? "#ffcf7a" : "#9ecbff");
+      }
+    }
+    var neon = [["夜市", "#ff5a8a", 180], ["臺灣", "#4ad6c2", 760], ["小吃", "#ffb03a", 1340]];
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    for (var n = 0; n < neon.length; n++) {
+      var nx = neon[n][2] - bOff;
+      if (nx < -40 || nx > W + 40) continue;
+      glow(nx, 96, 30, neon[n][1], 0.28);
+      ctx.fillStyle = neon[n][1];
+      ctx.font = "bold 17px " + FONT;
+      ctx.fillText(neon[n][0], nx, 96);
+    }
+
+    rect(0, GROUND, W, H - GROUND, "#2a2138");
+    rect(0, GROUND, W, 4, "#4a3a55");
+    rect(0, GROUND + 4, W, 2, "#5d4a68");
+    for (var gx = -(cam % 48); gx < W; gx += 48) rect(gx, GROUND + 14, 26, 2, "rgba(255,220,160,0.14)");
+    for (var gx2 = -(cam % 96); gx2 < W; gx2 += 96) rect(gx2 + 30, GROUND + 26, 40, 2, "rgba(160,180,255,0.10)");
+
+    for (var s2 = 0; s2 < stalls.length; s2++) {
+      var stx = stalls[s2].x - cam;
+      if (stx > -220 && stx < W + 40) drawStall(stalls[s2], stx);
+    }
+    if (cam < 90) {
+      rect(14 - cam, GROUND - 56, 4, 56, "#5a3d22");
+      rect(-6 - cam, GROUND - 78, 46, 22, "#571d10");
+      rect(-6 - cam, GROUND - 78, 46, 3, "#ffd98a");
+      ctx.fillStyle = "#ffe9b8"; ctx.font = "bold 12px " + FONT;
+      ctx.fillText("入口", 17 - cam, GROUND - 66);
+    }
+    for (var np = 0; np < npcs.length; np++) {
+      var npc = npcs[np], nxp = npc.x - cam;
+      if (nxp < -30 || nxp > W + 30) continue;
+      var nbob = Math.round(Math.sin(t * 0.06 + npc.ph) * 1.5);
+      rect(nxp, GROUND - 24 + nbob, 10, 13, npc.c);
+      rect(nxp + 1, GROUND - 34 + nbob, 8, 9, "#e8b88a");
+      rect(nxp + 1, GROUND - 34 + nbob, 8, 4, "#2b2018");
+      rect(nxp + 1, GROUND - 11, 4, 11, "#33334a"); rect(nxp + 6, GROUND - 11, 4, 11, "#2a2a3e");
+    }
+    for (var pi = 0; pi < solids.length; pi++) {
+      var pl = solids[pi], px = pl.x - cam;
+      if (px + pl.w < -10 || px > W + 10) continue;
+      if (pl.crate) {
+        rect(px, pl.y, pl.w, pl.h, "#8a5a2e");
+        rect(px, pl.y, pl.w, 4, "#b07c40");
+        rect(px + 2, pl.y + 6, pl.w - 4, 3, "#6e4520");
+        rect(px + 2, pl.y + pl.h - 9, pl.w - 4, 3, "#6e4520");
+        rect(px + 3, pl.y + 3, 4, pl.h - 6, "#75502a");
+        rect(px + pl.w - 7, pl.y + 3, 4, pl.h - 6, "#75502a");
+      } else {
+        rect(px, pl.y, pl.w, 5, "#a86a36");
+        rect(px, pl.y + 5, pl.w, 3, "#6e4520");
+        rect(px + 4, pl.y + 8, 4, 12, "#5a3d22");
+        rect(px + pl.w - 8, pl.y + 8, 4, 12, "#5a3d22");
+        for (var li = 0; li < 4; li++) {
+          var lx2 = px + 8 + li * 16;
+          glow(lx2, pl.y + 12, 10, "rgba(255,180,80,0.55)", 0.5);
+          rect(lx2 - 2, pl.y + 9, 5, 6, "#ffcf7a");
+        }
+      }
+    }
+    // 終點拱門
+    var ax = GOAL_X - cam;
+    if (ax > -160 && ax < W + 80) {
+      rect(ax - 6, GROUND - 118, 10, 118, "#8f1f1f");
+      rect(ax + 52, GROUND - 118, 10, 118, "#8f1f1f");
+      rect(ax - 14, GROUND - 140, 84, 26, "#571d10");
+      rect(ax - 14, GROUND - 140, 84, 4, "#ffd98a");
+      rect(ax - 14, GROUND - 118, 84, 4, "#ffd98a");
+      ctx.fillStyle = "#ffe9b8";
+      ctx.font = "bold 16px " + FONT;
+      ctx.fillText(level >= 2 ? "夜市出口" : "下一關", ax + 28, GROUND - 126);
+      for (var gl = 0; gl < 5; gl++) {
+        var gx3 = ax - 2 + gl * 16;
+        glow(gx3 + 3, GROUND - 104, 14, "rgba(255,170,70,0.6)", 0.55);
+        rect(gx3, GROUND - 110, 7, 9, gl % 2 ? "#ffcf7a" : "#ff7a59");
+      }
+    }
+    // 燈籠串
+    for (var row = 0; row < 2; row++) {
+      var yBase = row === 0 ? 16 : 44;
+      var spacing = row === 0 ? 64 : 80;
+      var off = (cam * (row === 0 ? 0.85 : 1.0)) % spacing;
+      var cols = ["#ff5a4a", "#ffb03a", "#ff7ab0", "#ffd166", "#ff8a3a"];
+      ctx.strokeStyle = "rgba(20,14,10,0.85)"; ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      for (var lx3 = -spacing; lx3 <= W + spacing; lx3 += 8) {
+        var sag = Math.sin(((lx3 + off) % spacing) / spacing * Math.PI) * 9;
+        if (lx3 === -spacing) ctx.moveTo(lx3 - off, yBase + sag);
+        else ctx.lineTo(lx3 - off, yBase + sag);
+      }
+      ctx.stroke();
+      for (var li2 = -1; li2 < W / spacing + 1; li2++) {
+        var cx2 = li2 * spacing - off + spacing / 2;
+        var cy2 = yBase + 9 + Math.round(Math.sin(t * 0.05 + li2 * 1.7 + row * 2) * 1.5);
+        var col = cols[((li2 + row * 2) % cols.length + cols.length) % cols.length];
+        glow(cx2, cy2 + 6, row === 0 ? 22 : 18, "rgba(255,160,70,0.55)", 0.5);
+        rect(cx2 - 1, cy2 - 4, 2, 4, "#2b2b2b");
+        rect(cx2 - 6, cy2, 12, 13, col);
+        rect(cx2 - 6, cy2 + 3, 12, 2, "rgba(0,0,0,0.18)");
+        rect(cx2 - 6, cy2 + 8, 12, 2, "rgba(0,0,0,0.18)");
+        rect(cx2 - 3, cy2 + 2, 3, 8, "rgba(255,255,255,0.5)");
+        rect(cx2 - 1, cy2 + 13, 2, 5, "#ffd166");
+      }
+    }
+    // 小吃
+    for (var fi = 0; fi < foods.length; fi++) {
+      var fd = foods[fi];
+      if (fd.got) continue;
+      var fx2 = fd.x - cam;
+      if (fx2 < -30 || fx2 > W + 30) continue;
+      drawFood(fx2, fd.y, fd.type, Math.sin(t * 0.09 + fi * 1.3) * 3);
+    }
+    // 補血飲品 / 地面武器
+    for (var hf = 0; hf < heals.length; hf++) {
+      var hd2 = heals[hf];
+      if (hd2.got) continue;
+      var hx = hd2.x - cam;
+      if (hx < -34 || hx > W + 34) continue;
+      drawHeal(hx, hd2.y, hd2.type, Math.sin(t * 0.1 + hf * 1.7) * 3);
+    }
+    for (var wf = 0; wf < weaponPickups.length; wf++) {
+      var wd2 = weaponPickups[wf];
+      if (wd2.got) continue;
+      var wx = wd2.x - cam;
+      if (wx < -40 || wx > W + 40) continue;
+      drawWeaponPickup(wx, wd2.y, wd2.type, Math.sin(t * 0.09 + wf * 2.1) * 3);
+    }
+    // 敵人 / BOSS / 投射物 / 玩家
+    for (var ei = 0; ei < enemies.length; ei++) {
+      var en = enemies[ei];
+      if (en.dead) continue;
+      var ex2 = en.x - cam;
+      if (ex2 < -40 || ex2 > W + 40) continue;
+      drawEnemy(en, ex2);
+    }
+    if (boss && !boss.dead && boss.x - cam > -90 && boss.x - cam < W + 90) drawBoss(boss.x - cam);
+    for (var pj = 0; pj < projectiles.length; pj++) {
+      var pr = projectiles[pj], prx = pr.x - cam;
+      glow(prx, pr.y, pr.big ? 16 : 11, "rgba(255,90,50,0.65)", 0.6);
+      rect(prx - pr.r, pr.y - pr.r, pr.r * 2, pr.r * 2, "#e8402f");
+      rect(prx - 2, pr.y - 2, 4, 4, "#ffb03a");
+    }
+    for (var pp2 = 0; pp2 < players.length; pp2++) drawPlayer(players[pp2], players[pp2].x - cam);
+    // 投擲中的套圈圈（旋轉飛行）
+    for (var rp = 0; rp < playerProjectiles.length; rp++) {
+      var ring = playerProjectiles[rp], rx = ring.x - cam;
+      glow(rx, ring.y, 14, "rgba(90,220,190,0.6)", 0.55);
+      ctx.save();
+      ctx.translate(rx, ring.y);
+      ctx.rotate(ring.spin);
+      ctx.strokeStyle = "#4ad6c2"; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.arc(0, 0, 8, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = "#ff5a8a";
+      ctx.beginPath(); ctx.arc(0, 0, 8, -0.6, 0.9); ctx.stroke();
+      ctx.restore();
+    }
+
+    for (var qi = 0; qi < particles.length; qi++) {
+      var pt = particles[qi];
+      ctx.save(); ctx.globalAlpha = Math.min(1, pt.life / 16);
+      rect(pt.x - cam - 2, pt.y - 2, 4, 4, pt.color);
+      ctx.restore();
+    }
+    ctx.font = "bold 12px " + FONT;
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    for (var ri = 0; ri < floaters.length; ri++) {
+      var fl = floaters[ri];
+      ctx.save(); ctx.globalAlpha = Math.min(1, fl.life / 20);
+      ctx.fillStyle = fl.color || "#ffd166";
+      ctx.fillText(fl.text, fl.x - cam, fl.y);
+      ctx.restore();
+    }
+
+    // ---------- HUD ----------
+    ctx.save();
+    ctx.fillStyle = "rgba(16,10,24,0.74)";
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(8, 8, 196, 50, 9); else ctx.rect(8, 8, 196, 50);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,200,110,0.8)"; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.font = "bold 13px " + FONT;
+    ctx.fillStyle = "#ffe9b8";
+    ctx.fillText(def.name, 16, 20);
+    var hearts = "";
+    for (var hi = 0; hi < 5; hi++) hearts += hi < lives ? "♥" : "♡";
+    ctx.fillStyle = "#ff7a8a";
+    ctx.font = "bold 14px " + FONT;
+    ctx.fillText(hearts, 128, 20);
+    drawFood(24, 42, "tea", 0);
+    ctx.font = "bold 13px " + FONT;
+    ctx.fillStyle = "#ffe9b8";
+    ctx.fillText("小吃 " + collected + " / " + foods.length, 40, 42);
+    ctx.fillStyle = "#ffd166";
+    ctx.fillText("分數 " + score, 124, 42);
+    ctx.restore();
+
+    // BOSS 血條（上方中央，不遮觸控按鈕）
+    if (boss && boss.active && !boss.dead && state !== "menu") {
+      ctx.save();
+      var bw = 230, bx2 = (W - bw) / 2;
+      ctx.fillStyle = "rgba(16,10,24,0.78)";
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(bx2 - 8, 8, bw + 16, 36, 9); else ctx.rect(bx2 - 8, 8, bw + 16, 36);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255,120,90,0.9)"; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.font = "bold 13px " + FONT;
+      ctx.fillStyle = "#ffb3a0";
+      ctx.fillText("BOSS " + def.bossName, W / 2, 19);
+      ctx.fillStyle = "rgba(255,255,255,0.18)";
+      ctx.fillRect(bx2, 29, bw, 9);
+      ctx.fillStyle = "#e8402f";
+      ctx.fillRect(bx2, 29, bw * Math.max(0, boss.hp) / boss.maxHp, 9);
+      ctx.fillStyle = "#ff8a6a";
+      ctx.fillRect(bx2, 29, bw * Math.max(0, boss.hp) / boss.maxHp, 3);
+      ctx.restore();
+    }
+
+    // 武器欄（底部中央）：帶著的武器全顯示、選中亮起、右邊 Auto/手動標示（可點）
+    hudChips = [];
+    if (state !== "menu") {
+      ctx.save();
+      var chipW = players.length === 2 ? 198 : 248, chipH = 27;
+      var totalW = chipW * players.length + (players.length - 1) * 8;
+      var chipX = (W - totalW) / 2, chipY = H - 40;
+      for (var ci = 0; ci < players.length; ci++) {
+        var cp = players[ci], cx3 = chipX + ci * (chipW + 8);
+        var autoW = players.length === 2 ? 46 : 54;
+        var autoX = cx3 + chipW - autoW - 4;
+        var slots = [];
+        ctx.fillStyle = "rgba(16,10,24,0.82)";
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(cx3, chipY, chipW, chipH, 8); else ctx.rect(cx3, chipY, chipW, chipH);
+        ctx.fill();
+        ctx.strokeStyle = cp.weapon ? "rgba(122,224,195,0.9)" : "rgba(255,200,110,0.55)";
+        ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.textBaseline = "middle";
+        ctx.textAlign = "left";
+        ctx.font = "bold 11px " + FONT;
+        ctx.fillStyle = cp.labelColor;
+        ctx.fillText(cp.label, cx3 + 7, chipY + chipH / 2 + 0.5);
+        var slotAreaX = cx3 + 27, slotAreaW = autoX - slotAreaX - 3;
+        if (cp.weapons.length) {
+          var slotW = slotAreaW / 4;
+          for (var wi3 = 0; wi3 < cp.weapons.length; wi3++) {
+            var wpn = cp.weapons[wi3];
+            var sx3 = slotAreaX + wi3 * slotW;
+            slots.push({ x: sx3, w: slotW, idx: wi3 });
+            var sel = wi3 === cp.weaponIdx;
+            ctx.save();
+            if (sel) {
+              ctx.fillStyle = "rgba(46,125,107,0.85)";
+              ctx.beginPath();
+              if (ctx.roundRect) ctx.roundRect(sx3 + 1, chipY + 3, slotW - 2, chipH - 6, 6);
+              else ctx.rect(sx3 + 1, chipY + 3, slotW - 2, chipH - 6);
+              ctx.fill();
+              ctx.strokeStyle = "#7ae0c3"; ctx.lineWidth = 1.5; ctx.stroke();
+            } else ctx.globalAlpha = 0.5;
+            ctx.translate(sx3 + slotW / 2 - 7, chipY + chipH / 2 - 1);
+            ctx.scale(0.52, 0.52);
+            ctx.rotate(-0.35);
+            drawWeaponShape(wpn.type);
+            ctx.restore();
+            ctx.save();
+            ctx.globalAlpha = sel ? 1 : 0.65;
+            ctx.font = "bold 9px " + FONT;
+            ctx.textAlign = "right";
+            ctx.fillStyle = sel ? "#eafff6" : "#cfd4ff";
+            ctx.fillText("×" + wpn.uses, sx3 + slotW - 3, chipY + chipH - 7);
+            ctx.restore();
+          }
+          // 選中武器名稱（欄上方小字，2P 也分得清）
+          ctx.font = "bold 10px " + FONT;
+          ctx.textAlign = "left";
+          ctx.fillStyle = "rgba(10,20,18,0.75)";
+          var nameTxt = WEAPONS[cp.weapon.type].name;
+          var nameW = ctx.measureText(nameTxt).width + 10;
+          ctx.fillRect(cx3 + 4, chipY - 14, nameW, 13);
+          ctx.fillStyle = "#b8f2e2";
+          ctx.fillText(nameTxt, cx3 + 9, chipY - 7);
+        } else {
+          ctx.fillStyle = "#cfd4ff";
+          ctx.font = "bold 11px " + FONT;
+          ctx.fillText("無武器・撿夜市武器", slotAreaX + 2, chipY + chipH / 2 + 0.5);
+        }
+        // Auto / 手動標示（點它開關）
+        ctx.save();
+        ctx.fillStyle = cp.auto ? "#2e7d6b" : "rgba(255,255,255,0.10)";
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(autoX, chipY + 3, autoW, chipH - 6, 6);
+        else ctx.rect(autoX, chipY + 3, autoW, chipH - 6);
+        ctx.fill();
+        ctx.strokeStyle = cp.auto ? "#7ae0c3" : "rgba(207,212,255,0.5)";
+        ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.font = "bold 11px " + FONT;
+        ctx.textAlign = "center";
+        ctx.fillStyle = cp.auto ? "#eafff6" : "#9aa3cc";
+        ctx.fillText(cp.auto ? "● Auto" : "手動", autoX + autoW / 2, chipY + chipH / 2 + 0.5);
+        ctx.restore();
+        hudChips.push({ x: cx3, y: chipY, w: chipW, h: chipH, pi: ci, autoX: autoX, slots: slots });
+      }
+      ctx.restore();
+    }
+
+    // 進度條
+    ctx.save();
+    ctx.fillStyle = "rgba(16,10,24,0.6)";
+    ctx.fillRect(120, H - 12, 240, 6);
+    ctx.fillStyle = "#ffb03a";
+    var prog = Math.min(1, (players.length ? players[0].x : 0) / GOAL_X);
+    ctx.fillRect(120, H - 12, 240 * prog, 6);
+    ctx.fillStyle = "#ffe9b8";
+    ctx.fillRect(120 + 240 * prog - 2, H - 14, 4, 10);
+    ctx.restore();
+
+    // 關卡 / BOSS 提示橫幅
+    if (bannerTimer > 0 && state === "playing") {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, bannerTimer / 30);
+      ctx.font = "bold 17px " + FONT;
+      var tw2 = ctx.measureText(banner).width + 36;
+      ctx.fillStyle = "rgba(30,16,28,0.88)";
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect((W - tw2) / 2, 52, tw2, 32, 10); else ctx.rect((W - tw2) / 2, 52, tw2, 32);
+      ctx.fill();
+      ctx.strokeStyle = "#ffd98a"; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.fillStyle = "#ffe9b8";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(banner, W / 2, 69);
+      ctx.restore();
+    }
+
+    // 破關結尾序列（Congratulations → Winner → 製作人員列表 → 總分）
+    if (state === "won") drawEnding();
+
+    // 過關 / 失敗畫面
+    if (state === "levelClear" || state === "gameOver") {
+      ctx.save();
+      ctx.fillStyle = "rgba(10,6,20,0.55)";
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = "rgba(30,16,28,0.94)";
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(110, 62, 260, 118, 14); else ctx.rect(110, 62, 260, 118);
+      ctx.fill();
+      ctx.strokeStyle = state === "gameOver" ? "#ff8a7a" : "#ffd98a"; ctx.lineWidth = 2.5; ctx.stroke();
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillStyle = "#ffe9b8";
+      ctx.font = "bold 26px " + FONT;
+      var title = state === "won" ? "逛完夜市了！"
+                : state === "gameOver" ? "被打倒了…"
+                : def.name.split("・")[0] + "完成！";
+      ctx.fillText(title, W / 2, 96);
+      ctx.font = "bold 15px " + FONT;
+      ctx.fillStyle = "#ffd166";
+      ctx.fillText(state === "won"
+        ? "三關 BOSS 全打敗！小吃 " + totalCollected + " 個"
+        : state === "gameOver"
+          ? "在" + def.name + "倒下了"
+          : "打敗" + def.bossName + "！生命 +1",
+        W / 2, 128);
+      ctx.font = "13px " + FONT;
+      ctx.fillStyle = "#cfd4ff";
+      ctx.fillText(state === "levelClear"
+        ? "總分 " + score + "，前往下一關…"
+        : "總分 " + score + (state === "won" ? "，太厲害了！" : "，再試一次吧！"),
+        W / 2, 154);
+      ctx.restore();
+    }
+  }
+
+  // ---------- 主迴圈 ----------
+  setupLevel(0, false);
+  setMode(1);
+  syncAutoSetting();
+  syncPauseAuto();
+  showOverlay("menu");
+  draw();
+  var last = performance.now(), acc = 0;
+  function frame(now) {
+    acc += Math.min(100, now - last); last = now;
+    while (acc >= 1000 / 60) { step(); acc -= 1000 / 60; }
+    draw();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  // 供測試檢查狀態
+  window.__nightMarket = {
+    getState: function () {
+      return {
+        state: state, mode: mode, level: level, lives: lives,
+        score: score, collected: collected, totalCollected: totalCollected,
+        players: players.map(function (p) {
+          return { x: p.x, y: p.y, vy: p.vy, face: p.face,
+                   weapon: p.weapon ? { type: p.weapon.type, uses: p.weapon.uses } : null,
+                   weapons: p.weapons.map(function (w) { return { type: w.type, uses: w.uses }; }),
+                   weaponIdx: p.weaponIdx, auto: p.auto,
+                   attackCd: p.attackCd, attackAnim: p.attackAnim };
+        }),
+        heals: heals.map(function (h) { return { x: h.x, y: h.y, type: h.type, got: h.got }; }),
+        weaponPickups: weaponPickups.map(function (w) { return { x: w.x, y: w.y, type: w.type, got: w.got }; }),
+        playerProjectiles: playerProjectiles.length,
+        enemies: enemies.map(function (e) { return { kind: e.kind, x: Math.round(e.x), hp: e.hp, dead: e.dead }; }),
+        boss: boss ? { hp: boss.hp, maxHp: boss.maxHp, active: boss.active, dead: boss.dead, x: boss.x } : null,
+        enemiesAlive: enemies.filter(function (e) { return !e.dead; }).length,
+        projectiles: projectiles.length,
+        foods: foods.map(function (f) { return { x: Math.round(f.x), y: f.y, type: f.type, got: f.got }; }),
+        camX: camX, canvasW: canvas.width, canvasH: canvas.height,
+        autoSetting: autoSetting,
+        endingPhase: endingPhase, endingTimer: endingTimer,
+        creditsY: Math.round(creditsY), creditsFast: creditsFast
+      };
+    },
+    setMode: setMode,
+    startGame: startGame,
+    pauseGame: pauseGame,
+    resumeGame: resumeGame,
+    toMenu: toMenu,
+    startLevel: function (lv) { setupLevel(lv, true); state = "playing"; showOverlay(null); },
+    teleport: function (pi, x, y, vy) {
+      var p = players[pi]; if (!p) return;
+      p.x = x; if (y !== undefined) p.y = y;
+      p.vy = vy || 0; p.prevBottom = p.y + p.h; p.invuln = 0;
+    },
+    setLives: function (n) { lives = n; },
+    setWeapon: function (pi, type, uses) {
+      if (!players[pi]) return;
+      if (!type) { players[pi].weapons = []; players[pi].weaponIdx = 0; syncWeapon(players[pi]); }
+      else addWeapon(players[pi], type, uses || WEAPONS[type].uses, true);
+    },
+    addWeapon: function (pi, type, uses) {
+      if (players[pi]) addWeapon(players[pi], type, uses || WEAPONS[type].uses, true);
+    },
+    cycleWeapon: function (pi) { cycleWeapon(players[pi]); },
+    selectWeapon: function (pi, i) { selectWeapon(players[pi], i); },
+    setAuto: function (pi, on) { setAuto(players[pi], on, false); },
+    toggleAuto: function (pi) { toggleAuto(players[pi]); },
+    setAutoSetting: function (on) { autoSetting = !!on; syncAutoSetting(); },
+    hudChips: function () { return hudChips; },
+    attack: function (pi) { pressAttack(pi); keys[pi].attack = false; },
+    addHeal: function (x, type) { heals.push({ x: x, y: 206, type: type || "boba", got: false }); },
+    addWeaponPickup: function (x, type) { weaponPickups.push({ x: x, y: 206, type: type || "tanghulu", got: false }); },
+    setBossHp: function (n) { if (boss) boss.hp = n; },
+    advanceEnding: advanceEnding,
+    setEndingPhase: function (n) {
+      if (state !== "won") return;
+      endingPhase = Math.max(0, Math.min(3, n));
+      endingTimer = 80;
+      if (endingPhase === 2) { creditsY = 150; creditsFast = false; }
+      if (endingPhase === 3) showEndingButtons(true); else hideEndingButtons();
+    }
+  };
+})();
+</script>
+</body>
+</html>
