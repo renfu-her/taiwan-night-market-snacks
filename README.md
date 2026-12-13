@@ -1,5 +1,7 @@
 # Taiwan Night Market Snacks
 
+English | [繁體中文](README.zh-TW.md)
+
 **臺灣夜市橫向捲軸** — a side-scrolling pixel game set in a Taiwan night market.
 
 Current version: **v0.2** (2026-12-13)
