@@ -4,7 +4,7 @@ English | [繁體中文](README.zh-TW.md)
 
 **臺灣夜市橫向捲軸** — a side-scrolling pixel game set in a Taiwan night market.
 
-Current version: **v0.2** (2026-12-13)
+Current version: **v0.2.0** (2026-12-13)
 
 Run through the night market, collect randomly generated snacks, fight enemies
 with night-market weapons, heal up with bubble tea, and take down three food
@@ -14,7 +14,7 @@ Built with the [pixelcore](https://github.com/xikhar/pixelcore) skill.
 
 ## Current status
 
-v0.2 is playable and feature-complete for its current scope:
+v0.2.0 is playable and feature-complete for its current scope:
 
 - Main menu with 1P / 2P selection and a Start button
 - Three levels, each with its own boss
@@ -29,7 +29,7 @@ v0.2 is playable and feature-complete for its current scope:
 - Synthesized music and sound effects (Web Audio, no audio files)
 - Touch controls on mobile
 
-The playable v0.2 build lives in this repository as a single self-contained
+The playable v0.2.0 build lives in this repository as a single self-contained
 file, `index.html` (exported from the hosted web artifact in Muse where the
 game was developed). To play it, open `index.html` in a browser, or serve
 this folder with any static file server, for example:
@@ -170,7 +170,7 @@ Honest build history:
    still true today: pixelcore's Chrome-based screenshot/recording scripts
    cannot run in this environment, so visuals are verified by opening the
    game in a browser instead.
-5. **v0.2 expansion** — added step by step at the director's request:
+5. **v0.2.0 expansion** — added step by step at the director's request:
    three levels with bosses, attacking enemies, randomly generated snacks,
    main menu with 1P / 2P, Space pause with continue/restart, the
    Congratulations / Winner / credits ending, healing items, four
