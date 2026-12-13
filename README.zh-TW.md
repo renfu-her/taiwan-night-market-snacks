@@ -11,6 +11,18 @@
 
 使用 [pixelcore](https://github.com/xikhar/pixelcore) skill 建立。
 
+## DEMO 畫面
+
+第一關雞排街，BOSS 是大雞排王。HUD 顯示愛心、小吃、分數、
+武器欄和 Auto 標示。
+
+![DEMO：第一關雞排街](screenshots/demo-level1.png)
+
+三關 BOSS 全打敗後的結尾畫面，總分 13350、小吃收集 30 個，
+下方看得到武器欄和 Auto。
+
+![DEMO：Thanks for Playing 結尾畫面](screenshots/demo-ending.png)
+
 ## 目前實際狀況
 
 v0.2.0 可以玩，目前範圍的功能已經完整：

@@ -12,6 +12,18 @@ bosses: the Chicken Cutlet King, the Sausage King, and the Steak King.
 
 Built with the [pixelcore](https://github.com/xikhar/pixelcore) skill.
 
+## Demo screenshots
+
+Level 1, Chicken Cutlet Street — boss: Chicken Cutlet King. The HUD shows
+hearts, snacks, score, the weapon bar, and the Auto indicator.
+
+![Demo: Level 1 Chicken Cutlet Street](screenshots/demo-level1.png)
+
+Ending screen after defeating all three bosses — total score 13350,
+30 snacks collected, with the weapon inventory and Auto still visible.
+
+![Demo: Thanks for Playing ending screen](screenshots/demo-ending.png)
+
 ## Current status
 
 v0.2.0 is playable and feature-complete for its current scope:
