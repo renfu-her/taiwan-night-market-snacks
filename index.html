@@ -231,7 +231,7 @@
   // ---------- 關卡資料 ----------
   var LEVELS = [
     {
-      name: "第一關・雞排街", bossName: "大雞排王", bossType: "chicken", bossHp: 5,
+      name: "第一關・雞排街", bossName: "大雞排王", bossType: "chicken", bossHp: 5, bossW: 70, bossH: 58, bossMouth: 34,
       sky: ["#0d1233", "#1a2050", "#33224d"],
       stalls: ["香雞排", "珍珠奶茶", "鹽酥雞", "地瓜球", "糖葫蘆", "大雞排王"],
       awn: [["#e08a1e", "#f7ead0"], ["#c93b4a", "#f3e3c2"], ["#b8321f", "#ffe9c4"],
@@ -239,7 +239,7 @@
       enemies: [["walker", 430], ["walker", 730], ["shooter", 940], ["walker", 1150], ["walker", 1400]]
     },
     {
-      name: "第二關・香腸巷", bossName: "大香腸王", bossType: "sausage", bossHp: 7,
+      name: "第二關・香腸巷", bossName: "大香腸王", bossType: "sausage", bossHp: 7, bossW: 46, bossH: 86, bossMouth: 24,
       sky: ["#1a0f33", "#33184d", "#4d2438"],
       stalls: ["烤香腸", "大腸包小腸", "糯米腸", "珍珠奶茶", "糖葫蘆", "大香腸王"],
       awn: [["#b8321f", "#ffe9c4"], ["#7a3b8f", "#f2e2ff"], ["#c93b4a", "#f3e3c2"],
@@ -248,7 +248,7 @@
                 ["walker", 1300], ["shooter", 1450]]
     },
     {
-      name: "第三關・牛排廣場", bossName: "大牛排王", bossType: "steak", bossHp: 9,
+      name: "第三關・牛排廣場", bossName: "大牛排王", bossType: "steak", bossHp: 9, bossW: 66, bossH: 74, bossMouth: 34,
       sky: ["#081a2e", "#12304a", "#24304d"],
       stalls: ["夜市牛排", "鐵板麵", "蚵仔煎", "滷肉飯", "珍珠奶茶", "大牛排王"],
       awn: [["#31549e", "#e3ecff"], ["#2e7d6b", "#eef3d8"], ["#7a3b8f", "#f2e2ff"],
@@ -504,7 +504,7 @@
       };
     });
     boss = {
-      x: 1736, y: GROUND - 62, w: 52, h: 62, vx: 0, vy: 0, face: -1,
+      x: 1764 - def.bossW / 2, y: GROUND - def.bossH, w: def.bossW, h: def.bossH, vx: 0, vy: 0, face: -1,
       hp: def.bossHp, maxHp: def.bossHp, active: false, dead: false,
       state: "idle", timer: 80, flash: 0, invuln: 0, onGround: true
     };
@@ -815,8 +815,8 @@
   }
   function levelClear() {
     score += 500;
-    burst(boss.x + 26, boss.y + 30, "#ffd166", 26);
-    burst(boss.x + 26, boss.y + 10, "#ff7a59", 20);
+    burst(boss.x + boss.w / 2, boss.y + 30, "#ffd166", 26);
+    burst(boss.x + boss.w / 2, boss.y + 10, "#ff7a59", 20);
     tone(523.25, 0.16, "square", 0.07);
     setTimeout(function () { tone(659.25, 0.16, "square", 0.07); }, 140);
     setTimeout(function () { tone(783.99, 0.16, "square", 0.07); }, 280);
@@ -889,7 +889,7 @@
     boss.hp--; boss.flash = 14; boss.invuln = 42;
     score += 200;
     burst(fromX, boss.y + 10, "#ffd166", 16);
-    floaters.push({ x: boss.x + 26, y: boss.y - 14, life: 46, text: "+200", color: "#ffd166" });
+    floaters.push({ x: boss.x + boss.w / 2, y: boss.y - 14, life: 46, text: "+200", color: "#ffd166" });
     tone(440, 0.14, "square", 0.07, 990);
     if (boss.hp <= 0) { boss.dead = true; levelClear(); }
     return true;
@@ -1117,8 +1117,8 @@
     if (!boss || boss.dead) return;
     if (boss.flash > 0) boss.flash--;
     if (boss.invuln > 0) boss.invuln--;
-    var target = nearestPlayer(boss.x + 26);
-    var dx = (target.x + 7) - (boss.x + 26);
+    var target = nearestPlayer(boss.x + boss.w / 2);
+    var dx = (target.x + 7) - (boss.x + boss.w / 2);
 
     if (!boss.active) {
       if (target.x > 1420) {
@@ -1155,11 +1155,11 @@
       if (boss.timer <= 0) { boss.state = "idle"; boss.timer = Math.round(85 / aggression); }
     } else if (boss.state === "shoot") {
       if (boss.timer === 5) {
-        shoot(boss.x + 26, boss.y + 18, target, 3.0, true);
+        shoot(boss.x + boss.w / 2, boss.y + LEVELS[level].bossMouth, target, 3.0, true);
         var p2 = { x: target.x - 46, y: target.y, w: 14, h: 26 };
         var p3 = { x: target.x + 46, y: target.y, w: 14, h: 26 };
-        shoot(boss.x + 26, boss.y + 18, p2, 3.0, true);
-        shoot(boss.x + 26, boss.y + 18, p3, 3.0, true);
+        shoot(boss.x + boss.w / 2, boss.y + LEVELS[level].bossMouth, p2, 3.0, true);
+        shoot(boss.x + boss.w / 2, boss.y + LEVELS[level].bossMouth, p3, 3.0, true);
         tone(620, 0.14, "square", 0.05, 340);
       }
       if (boss.timer <= 0) { boss.state = "idle"; boss.timer = Math.round(95 / aggression); }
@@ -1170,12 +1170,12 @@
       if (boss.y + boss.h >= GROUND) {
         boss.y = GROUND - boss.h; boss.vy = 0; boss.vx = 0;
         boss.state = "idle"; boss.timer = Math.round(80 / aggression);
-        burst(boss.x + 26, GROUND - 2, "#c9a86a", 12);
+        burst(boss.x + boss.w / 2, GROUND - 2, "#c9a86a", 12);
         tone(120, 0.2, "sine", 0.09, 60);
         // 落地震波：站在地面太近會受傷
         for (var pi = 0; pi < players.length; pi++) {
           var pp = players[pi];
-          if (pp.onGround && Math.abs(pp.x + 7 - (boss.x + 26)) < 74) hurtPlayer(pp, boss.x + 26);
+          if (pp.onGround && Math.abs(pp.x + 7 - (boss.x + boss.w / 2)) < 74) hurtPlayer(pp, boss.x + boss.w / 2);
         }
       }
     }
@@ -1192,7 +1192,7 @@
         damageBoss(p.x + 7);
         if (!wasDead && boss.dead) return;
       } else {
-        hurtPlayer(p, boss.x + 26);
+        hurtPlayer(p, boss.x + boss.w / 2);
       }
     }
   }
@@ -1650,6 +1650,223 @@
     if (flash) { ctx.save(); ctx.globalAlpha = 0.65; rect(x, y - 2, 20, 26, "#ffffff"); ctx.restore(); }
   }
 
+  // ---------- BOSS 造型：三位體型完全不同 ----------
+  // 大雞排王：寬扁金黃炸雞排 / 大香腸王：細長彎曲烤香腸 / 大牛排王：厚重深紅牛排
+  function bossSpans(x, y, rows, inset, colors) {
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      rect(x + r[1] + inset, y + r[0], r[2] - inset * 2, r[3],
+           colors[Math.min(i, colors.length - 1)]);
+    }
+  }
+  function thickLine(x1, y1, x2, y2, w, c) {
+    var steps = Math.max(2, Math.round(Math.hypot(x2 - x1, y2 - y1) / 3));
+    for (var i = 0; i <= steps; i++) {
+      var px = x1 + (x2 - x1) * i / steps, py = y1 + (y2 - y1) * i / steps;
+      rect(px - w / 2, py - w / 2, w, w, c);
+    }
+  }
+  function bossCrown(cx, baseY, s, tilt, jewel) {
+    ctx.save(); ctx.translate(cx, baseY); ctx.rotate(tilt);
+    rect(-13 * s, -7 * s, 26 * s, 8 * s, "#f2b51e");
+    rect(-13 * s, -13 * s, 6 * s, 7 * s, "#f2b51e");
+    rect(-3 * s, -16 * s, 6 * s, 10 * s, "#f7c948");
+    rect(7 * s, -13 * s, 6 * s, 7 * s, "#f2b51e");
+    rect(-13 * s, -2 * s, 26 * s, 3 * s, "#d9940d");
+    rect(-2.5 * s, -5.5 * s, 5 * s, 4 * s, jewel);
+    rect(-10 * s, -5 * s, 3.5 * s, 3.5 * s, "#4ad6c2");
+    rect(6.5 * s, -5 * s, 3.5 * s, 3.5 * s, "#4ad6c2");
+    ctx.restore();
+  }
+  function bossEyes(cx, cy, gap, look, brow) {
+    var sides = [-1, 1];
+    for (var i = 0; i < 2; i++) {
+      var ex = cx + sides[i] * gap;
+      rect(ex - 4, cy - 4, 9, 10, "#ffffff");
+      rect(ex - 2 + look, cy - 1, 4, 5, "#1c1410");
+      rect(ex - 1 + look, cy - 2, 2, 2, "#ffffff");
+      // 兇眉：朝中間下壓（brow=1 全兇，0.4 一邊挑眉）
+      var drop = (brow === "sly" && sides[i] > 0) ? -2 : 3;
+      thickLine(ex - sides[i] * 6, cy - 9 + drop, ex + sides[i] * 5, cy - 6 - drop * 0.4, 3, "#1c1410");
+    }
+  }
+  // 雞排：不規則圓扁形 + 酥脆麵衣顆粒 + 椒鹽 + 小骨頭 + 粗手粗腳
+  function drawBossChicken(x, y, pose) {
+    var cx = x + 35, look = boss.face * 2;
+    var step = pose.step;
+    // 粗腳
+    rect(x + 17 + step, y + 45, 10, 9, "#8a4d14");
+    rect(x + 43 - step, y + 45, 10, 9, "#7a4210");
+    rect(x + 13 + step, y + 52, 16, 6, "#571d10");
+    rect(x + 41 - step, y + 52, 16, 6, "#471708");
+    var hy = pose.handY, hx = pose.handX;
+    // 雞排本體：寬扁不規則圓形（逐列寬度不同）
+    var rows = [[10, 21, 28, 4], [14, 12, 46, 4], [18, 6, 58, 4], [22, 3, 64, 4],
+                [26, 1, 68, 4], [30, 2, 66, 4], [34, 0, 70, 4], [38, 3, 64, 4],
+                [42, 7, 56, 4], [46, 14, 42, 4]];
+    bossSpans(x, y, rows, -2, ["#6e3a0e"]);
+    bossSpans(x, y, rows, 0, ["#f2b04a", "#eda33c", "#e89430", "#e08a2e", "#d97f26",
+                              "#d1761f", "#c96a1e", "#bd611a", "#b25716", "#a84e14"]);
+    // 酥脆麵衣顆粒 + 椒鹽粉點點（固定種子，不閃爍）
+    for (var i = 0; i < 64; i++) {
+      var fx = Math.abs(Math.sin(i * 127.1) * 43758.5) % 1;
+      var fy = Math.abs(Math.sin(i * 311.7) * 12543.8) % 1;
+      var px = x + 5 + fx * 60, py = y + 13 + fy * 35;
+      var dxn = (px - cx) / 32, dyn = (py - (y + 30)) / 19;
+      if (dxn * dxn + dyn * dyn > 0.9) continue;
+      if (Math.abs(px - cx) < 17 && py > y + 19 && py < y + 44) continue; // 避開臉
+      if (i % 3 === 0) rect(px, py, 2, 2, i % 2 ? "#2b1a12" : "#fff3d6");  // 椒鹽
+      else rect(px, py, 3, 2, i % 2 ? "#ffd27a" : "#9c4f16");             // 麵衣顆粒
+    }
+    // 粗手臂（身體兩側伸出，拳頭在身體外看得見）
+    thickLine(x + 8, y + 30, x - 2 - hx, y + hy, 11, "#b85f16");
+    thickLine(x + 62, y + 30, x + 72 + hx, y + hy, 11, "#a8521a");
+    rect(x - 9 - hx, y + hy - 6, 13, 13, "#8a4d14");
+    rect(x + 66 + hx, y + hy - 6, 13, 13, "#7a4210");
+    rect(x - 9 - hx, y + hy - 6, 13, 4, "#a86a24");
+    rect(x + 66 + hx, y + hy - 6, 13, 4, "#96591c");
+    // 小骨頭從右上探出
+    thickLine(x + 54, y + 15, x + 64, y + 6, 5, "#e8d9b0");
+    rect(x + 60, y + 0, 7, 7, "#f3e9cc"); rect(x + 66, y + 4, 7, 7, "#e8d9b0");
+    rect(x + 62, y + 2, 3, 3, "#fff8e6");
+    // 兇臉：大喊的嘴
+    bossEyes(cx, y + 27, 11, look, "angry");
+    rect(cx - 9, y + 36, 18, 3, "#571d10");
+    rect(cx - 7, y + 39, 14, 5, "#571d10");
+    rect(cx - 7, y + 36, 14, 3, "#ffffff");
+    rect(cx - 4, y + 41, 8, 3, "#e05a6a");
+    rect(cx - 21, y + 34, 6, 4, "rgba(160,70,20,0.55)");
+    rect(cx + 15, y + 34, 6, 4, "rgba(160,70,20,0.55)");
+    bossCrown(cx - 5, y + 11, 1, -0.14, "#e04a5a");
+  }
+  // 香腸：細長 S 彎曲身體盤在地上 + 烤痕油亮 + 廚師帽 + 蒜頭
+  function drawBossSausage(x, y, pose) {
+    var cx = x + 23, look = boss.face * 2;
+    var sway = Math.sin(t * 0.06) * 1.6;
+    function segOff(i) { return Math.sin(i * 0.85) * 7 + sway * (i / 9); }
+    // 盤著的下半身（蛇盤）
+    var coil = [[68, 9, 28, 4], [72, 4, 38, 4], [76, 6, 34, 4], [80, 11, 24, 4]];
+    bossSpans(x, y, coil, -2, ["#571d10"]);
+    bossSpans(x, y, coil, 0, ["#b8432f", "#a83a2a", "#9c3424", "#8f3226"]);
+    rect(x + 10, y + 73, 26, 2, "rgba(255,200,160,0.4)");
+    rect(x + 14, y + 78, 18, 2, "#6e2418");
+    // 收口結（左下）+ 小腳
+    rect(x + 0, y + 72, 6, 5, "#7a281c"); rect(x - 2, y + 70, 4, 4, "#c9a86a");
+    rect(x + 3 + pose.step, y + 82, 11, 4, "#471708");
+    rect(x + 32 - pose.step, y + 82, 11, 4, "#471708");
+    // 細長彎曲身體：逐段堆疊、左右彎
+    for (var i = 0; i < 9; i++) {
+      var dy = 64 - i * 6, sx = cx + segOff(i) - 12;
+      rect(sx - 2, y + dy, 2, 7, "#571d10"); rect(sx + 24, y + dy, 2, 7, "#571d10");
+      rect(sx, y + dy, 24, 7, i % 2 ? "#a83a2a" : "#b8432f");
+      rect(sx + 19, y + dy, 5, 7, "#7a281c");                    // 暗面
+      rect(sx + 3, y + dy + 1, 4, 5, "rgba(255,205,165,0.55)"); // 油亮反光
+      if (i % 3 === 1) {                                          // 烤痕
+        thickLine(sx + 6, y + dy + 6, sx + 14, y + dy + 1, 3, "#5e1f14");
+        thickLine(sx + 13, y + dy + 6, sx + 21, y + dy + 1, 3, "#5e1f14");
+      }
+    }
+    // 頭（最上段，較大）
+    var hx = cx + segOff(9);
+    var head = [[12, -13, 26, 4], [16, -15, 30, 5], [21, -14, 28, 5], [26, -11, 22, 4]];
+    for (var hi = 0; hi < head.length; hi++) {
+      rect(hx + head[hi][1] - 2, y + head[hi][0], head[hi][2] + 4, head[hi][3], "#571d10");
+      rect(hx + head[hi][1], y + head[hi][0], head[hi][2], head[hi][3],
+           hi === 0 ? "#c94f38" : "#b8432f");
+    }
+    rect(hx - 10, y + 14, 4, 13, "rgba(255,205,165,0.55)");
+    // 細長手臂：左手握拳、右手拿蒜頭
+    var ay = pose.handY - 14;
+    thickLine(cx + segOff(6) - 10, y + 34, x + 2 - pose.handX, y + ay + 22, 6, "#8f3226");
+    rect(x - 2 - pose.handX, y + ay + 18, 9, 9, "#f2c49b");
+    thickLine(cx + segOff(6) + 10, y + 34, x + 40 + pose.handX, y + ay + 20, 6, "#7a281c");
+    // 蒜頭配件（奶油色蒜瓣 + 紫紋 + 綠芽）
+    var gx = x + 33 + pose.handX, gy = y + ay + 12;
+    rect(gx + 5, gy - 6, 3, 7, "#5a9e4a");
+    rect(gx + 2, gy, 10, 4, "#f3e9cc");
+    rect(gx, gy + 4, 14, 8, "#efe0bd");
+    rect(gx + 2, gy + 12, 10, 4, "#e2cda0");
+    rect(gx + 4, gy + 3, 2, 11, "#b48ac9"); rect(gx + 8, gy + 3, 2, 11, "#b48ac9");
+    rect(gx + 4, gy + 16, 6, 3, "#c9a86a");
+    rect(x + 35 + pose.handX, y + ay + 24, 9, 8, "#f2c49b");
+    // 臉：挑眉壞笑 + 吐舌
+    bossEyes(hx, y + 22, 8, look, "sly");
+    thickLine(hx - 7, y + 27, hx + 2, y + 29, 3, "#571d10");
+    thickLine(hx + 2, y + 29, hx + 8, y + 26, 3, "#571d10");
+    rect(hx + 3, y + 28, 5, 6, "#e05a8a");
+    rect(hx - 14, y + 24, 5, 4, "rgba(255,140,140,0.6)");
+    // 廚師帽（歪戴）
+    ctx.save(); ctx.translate(hx, y + 7); ctx.rotate(0.1);
+    rect(-15, -4, 11, 9, "#ffffff"); rect(-6, -9, 13, 14, "#ffffff");
+    rect(5, -4, 11, 9, "#f2f4fa");
+    rect(-15, 2, 11, 3, "#d8dce8"); rect(5, 2, 11, 3, "#d8dce8");
+    rect(-13, 5, 26, 6, "#eef1f8"); rect(-13, 9, 26, 2, "#c9cede");
+    ctx.restore();
+  }
+  // 牛排：厚重肉身 + 奶油脂肪邊 + 白色油花 + T 骨 + 叉子牛排刀，體型最壯
+  function drawBossSteak(x, y, pose) {
+    var cx = x + 33, look = boss.face * 2;
+    var step = pose.step;
+    // 粗壯腿
+    rect(x + 15 + step, y + 58, 12, 11, "#4a2430");
+    rect(x + 39 - step, y + 58, 12, 11, "#3c1c26");
+    rect(x + 11 + step, y + 67, 18, 7, "#2b1410");
+    rect(x + 37 - step, y + 67, 18, 7, "#2b1410");
+    // 壯手臂 + 武器（左叉右刀）
+    var hy = pose.handY + 6, hx = pose.handX;
+    thickLine(x + 9, y + 34, x + 2 - hx, y + hy, 13, "#7e2430");
+    thickLine(x + 57, y + 34, x + 64 + hx, y + hy, 13, "#6e1f2a");
+    var lx = x + 2 - hx, rx = x + 64 + hx;
+    // 叉子
+    thickLine(lx, y + hy, lx - 3, y + hy - 17, 4, "#c9cede");
+    rect(lx - 8, y + hy - 27, 3, 11, "#e8ecf4");
+    rect(lx - 4, y + hy - 28, 3, 12, "#e8ecf4");
+    rect(lx, y + hy - 27, 3, 11, "#d8dce8");
+    rect(lx - 8, y + hy - 18, 11, 4, "#c9cede");
+    // 牛排刀
+    rect(rx + 1, y + hy - 9, 5, 10, "#5a3a22");
+    thickLine(rx + 3, y + hy - 8, rx + 6, y + hy - 24, 6, "#e8ecf4");
+    thickLine(rx + 6, y + hy - 24, rx + 11, y + hy - 29, 4, "#f4f7fc");
+    thickLine(rx + 5, y + hy - 10, rx + 8, y + hy - 23, 2, "#aab2c4");
+    rect(lx - 6, y + hy - 5, 12, 11, "#f2c49b");
+    rect(rx - 4, y + hy - 5, 12, 11, "#e8b48a");
+    // 牛排本體：脂肪邊（奶油色外圈）包深紅肉身
+    var rows = [[14, 17, 32, 4], [18, 9, 48, 4], [22, 5, 56, 4], [26, 3, 60, 5],
+                [31, 2, 62, 5], [36, 3, 60, 5], [41, 3, 60, 5], [46, 5, 56, 5],
+                [51, 9, 48, 5], [56, 15, 36, 5]];
+    bossSpans(x, y, rows, -2, ["#4a141e"]);
+    bossSpans(x, y, rows, 0, ["#f0dcba"]);                       // 脂肪邊
+    bossSpans(x, y, rows, 4, ["#a02c38", "#9c2834", "#96242f", "#8f2430", "#8a2230",
+                              "#85202c", "#7e1f2a", "#781d27", "#701b24", "#681922"]);
+    bossSpans(x, y, rows.slice(2, 8), 10, ["#b83a44", "#b23741", "#ac333f",
+                                           "#a6303c", "#a02c38", "#9c2834"]); // 切面
+    // 白色油花紋路（彎曲細線，避開臉與 T 骨）
+    var marble = [[14, 24], [20, 30], [46, 24], [50, 34], [16, 44], [48, 48], [22, 54], [42, 56]];
+    for (var mi = 0; mi < marble.length; mi++) {
+      var mx = x + marble[mi][0], my = y + marble[mi][1];
+      thickLine(mx, my, mx + 6, my + 3, 2, "rgba(250,240,220,0.85)");
+      thickLine(mx + 6, my + 3, mx + 10, my + 1, 2, "rgba(250,240,220,0.7)");
+    }
+    // 烤痕（深色斜紋在肉邊）
+    thickLine(x + 8, y + 30, x + 15, y + 24, 3, "rgba(60,16,20,0.6)");
+    thickLine(x + 52, y + 44, x + 59, y + 38, 3, "rgba(60,16,20,0.6)");
+    // 香草枝裝飾（左上）
+    thickLine(x + 12, y + 22, x + 18, y + 14, 2, "#3f7d3a");
+    rect(x + 10, y + 17, 5, 3, "#5a9e4a"); rect(x + 15, y + 13, 5, 3, "#5a9e4a");
+    rect(x + 13, y + 20, 5, 3, "#4a8a42");
+    // 兇臉：咬牙切齒
+    bossEyes(cx, y + 29, 11, look, "angry");
+    rect(cx - 11, y + 38, 22, 8, "#ffffff");
+    rect(cx - 11, y + 38, 22, 2, "#571d10");
+    rect(cx - 11, y + 44, 22, 2, "#571d10");
+    for (var ti = 0; ti < 4; ti++) rect(cx - 6 + ti * 5, y + 39, 2, 6, "#c9b8a0");
+    // T 骨（下半中央）
+    rect(cx - 12, y + 49, 24, 6, "#f3e9cc");
+    rect(cx - 4, y + 49, 8, 13, "#f3e9cc");
+    rect(cx - 12, y + 49, 24, 2, "#fff8e6");
+    rect(cx - 2, y + 52, 3, 8, "#e2cda0");
+    bossCrown(cx, y + 14, 1.15, 0.06, "#e04a5a");
+  }
   function drawBoss(sx) {
     if (!boss || boss.dead) return;
     var x = Math.round(sx), y = Math.round(boss.y);
@@ -1657,61 +1874,47 @@
     var windup = boss.state === "windup";
     var shake = windup ? Math.round(Math.sin(t * 1.4) * 2) : 0;
     x += shake;
-    ctx.save(); ctx.globalAlpha = 0.4; ctx.fillStyle = "#000";
-    ctx.beginPath(); ctx.ellipse(x + 26, GROUND + 6, 26, 4, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-    var stepPh = boss.state === "idle" && boss.active ? Math.round(Math.sin(t * 0.22) * 3) : 0;
-    rect(x + 10 + stepPh, y + 54, 10, 8, "#3a2a3a");
-    rect(x + 32 - stepPh, y + 54, 10, 8, "#2c2030");
-    rect(x + 9 + stepPh, y + 60, 13, 4, "#571d10");
-    rect(x + 31 - stepPh, y + 60, 13, 4, "#571d10");
-    // 手臂
-    var armY = windup ? -6 : Math.round(Math.sin(t * 0.15) * 3);
-    rect(x - 7, y + 26 + armY, 9, 20, type === "sausage" ? "#8f3226" : type === "steak" ? "#7a322a" : "#a8521a");
-    rect(x + 50, y + 26 - armY, 9, 20, type === "sausage" ? "#8f3226" : type === "steak" ? "#7a322a" : "#a8521a");
-    rect(x - 8, y + 44 + armY, 10, 8, "#f2c49b");
-    rect(x + 50, y + 44 - armY, 10, 8, "#f2c49b");
-    // 身體
-    if (type === "chicken") {
-      rect(x + 2, y + 6, 48, 50, "#c96a1e");
-      rect(x + 2, y + 6, 48, 14, "#e08a2e");
-      rect(x + 6, y + 16, 8, 8, "#f2a84a"); rect(x + 34, y + 26, 8, 8, "#a8521a");
-      rect(x + 12, y + 38, 8, 8, "#f2a84a"); rect(x + 38, y + 44, 7, 7, "#f2a84a");
-      rect(x + 2, y + 50, 48, 6, "#9c4f16");
-    } else if (type === "sausage") {
-      rect(x + 10, y + 2, 32, 56, "#a83a2a");
-      rect(x + 10, y + 2, 32, 12, "#c94f38");
-      rect(x + 15, y + 6, 7, 46, "rgba(255,200,160,0.5)");
-      rect(x + 10, y + 24, 32, 4, "#7a281c");
-      rect(x + 10, y + 40, 32, 4, "#7a281c");
-    } else {
-      rect(x, y + 8, 52, 48, "#8f3a30");
-      rect(x, y + 8, 52, 13, "#b05244");
-      rect(x + 6, y + 16, 40, 32, "#c96a5a");
-      rect(x + 20, y + 22, 13, 18, "#f3e3c2");
-      rect(x + 9, y + 34, 8, 4, "#e8a08a"); rect(x + 36, y + 20, 8, 4, "#e8a08a");
-      rect(x, y + 50, 52, 6, "#6e2a22");
+    var cx = x + boss.w / 2;
+    // 地面影子（跳起時變小）
+    var airH = Math.max(0, GROUND - (boss.y + boss.h));
+    ctx.save(); ctx.globalAlpha = Math.max(0.15, 0.4 - airH * 0.004); ctx.fillStyle = "#000";
+    ctx.beginPath();
+    ctx.ellipse(cx, GROUND + 6, Math.max(12, boss.w * 0.44 - airH * 0.15), 4, 0, 0, Math.PI * 2);
+    ctx.fill(); ctx.restore();
+    // 衝刺速度線
+    if (boss.state === "dash") {
+      ctx.save(); ctx.globalAlpha = 0.5;
+      for (var si = 0; si < 4; si++)
+        rect(cx - boss.face * (boss.w / 2 + 8 + si * 7), y + 14 + si * 13, 16, 3, "#ffd9a0");
+      ctx.restore();
     }
-    // 王冠
-    var cx = x + 26;
-    rect(cx - 13, y - 8, 26, 8, "#f2b51e");
-    rect(cx - 13, y - 14, 6, 7, "#f2b51e");
-    rect(cx - 3, y - 16, 6, 9, "#f2b51e");
-    rect(cx + 7, y - 14, 6, 7, "#f2b51e");
-    rect(cx - 3, y - 6, 6, 4, "#e04a5a");
-    // 兇臉
-    var look = boss.face > 0 ? 3 : -3;
-    rect(cx - 14 + look, y + 20, 8, 9, "#ffffff");
-    rect(cx + 6 + look, y + 20, 8, 9, "#ffffff");
-    rect(cx - 11 + look * 2, y + 23, 4, 5, "#1c1410");
-    rect(cx + 9 + look * 2, y + 23, 4, 5, "#1c1410");
-    rect(cx - 16 + look, y + 16, 11, 3, "#1c1410");
-    rect(cx + 5 + look, y + 16, 11, 3, "#1c1410");
-    rect(cx - 10, y + 38, 20, 4, "#571d10");
-    rect(cx - 8, y + 42, 4, 4, "#ffffff"); rect(cx + 4, y + 42, 4, 4, "#ffffff");
+    // 姿勢：蓄力壓扁、手舉高；衝刺前傾；跳躍拉長；平時呼吸起伏
+    var pose = {
+      step: boss.state === "idle" && boss.active ? Math.round(Math.sin(t * 0.22) * 3) : 0,
+      handY: windup ? 16 : 40 + Math.round(Math.sin(t * 0.15) * 3),
+      handX: boss.state === "dash" ? boss.face * 4 : 0
+    };
+    if (boss.state === "shoot") pose.handY = 26;
+    var scaleY = windup ? 0.9 : boss.state === "jump" ? 1.05 : 1 + Math.sin(t * 0.08) * 0.015;
+    var scaleX = windup ? 1.06 : boss.state === "jump" ? 0.96 : 1;
+    var lean = boss.state === "dash" ? boss.face * 0.09 : 0;
+    ctx.save();
+    ctx.translate(cx, y + boss.h);
+    ctx.rotate(lean); ctx.scale(scaleX, scaleY);
+    ctx.translate(-cx, -(y + boss.h));
+    if (type === "chicken") drawBossChicken(x, y, pose);
+    else if (type === "sausage") drawBossSausage(x, y, pose);
+    else drawBossSteak(x, y, pose);
+    // 受傷閃爍 / 蓄力提示（橢圓貼合體型，不再是方塊）
     if (boss.flash > 0 || (windup && Math.floor(t / 3) % 2 === 0)) {
-      ctx.save(); ctx.globalAlpha = boss.flash > 0 ? 0.6 : 0.3;
-      rect(x - 4, y - 10, 60, 72, "#ffffff"); ctx.restore();
+      ctx.save();
+      ctx.globalAlpha = boss.flash > 0 ? 0.55 : 0.28;
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.ellipse(cx, y + boss.h / 2, boss.w / 2 + 3, boss.h / 2 + 3, 0, 0, Math.PI * 2);
+      ctx.fill(); ctx.restore();
     }
+    ctx.restore();
   }
 
   // ---------- 破關結尾繪圖 ----------

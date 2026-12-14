@@ -64,6 +64,14 @@ No build step and no dependencies are needed.
 Bosses charge, jump with a ground slam, and fire spread shots. A boss name
 and health bar appear at the top center of the screen during the fight.
 
+Each boss looks completely different, not just a recolor: the Chicken Cutlet
+King is a wide, flat, golden fried cutlet with crispy breading, pepper-salt
+specks, a small bone, and a tilted crown; the Sausage King is a long, curved
+red-brown grilled sausage coiled in an S shape, with grill marks, a chef hat,
+and a garlic bulb in hand; the Steak King is a thick, deep-red steak with a
+cream fat edge, white marbling, a T-bone, a crown, and a fork and steak knife,
+the bulkiest of the three. Their collision boxes match their body shapes.
+
 Enemies on the road chase the player, a chili shooter fires projectiles, and
 a dasher winds up and charges. Touching an enemy costs one heart (5 hearts
 total, shared in 2P) with knockback and brief invincibility.
