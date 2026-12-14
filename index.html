@@ -15,13 +15,17 @@
     color: #ffe9c4;
     font-family: "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 10px; padding: 14px 12px calc(14px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    gap: 10px; padding: 12px 12px calc(12px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
     overflow-x: hidden;
     user-select: none; -webkit-user-select: none;
   }
+  /* 遊戲框約佔瀏覽器 80%：寬 80vw、16:9 高度不超過 80vh，取較小者置中。
+     container-type 讓框內所有疊加元素用 cqw 跟著框等比例放大（1cqw = 框寬 1%，
+     原 800px 框時 1cqw = 8px，下方尺寸即原 px 值除以 8）。 */
   .frame {
     position: relative;
-    width: min(800px, 100%, calc((100dvh - 152px) * 16 / 9));
+    container-type: inline-size;
+    width: min(80vw, calc(80dvh * 16 / 9));
     aspect-ratio: 16 / 9;
     margin-inline: auto;
     border-radius: 14px;
@@ -32,41 +36,42 @@
   }
   canvas {
     display: block; width: 100%; height: 100%;
-    image-rendering: pixelated; image-rendering: crisp-edges;
+    /* 內部渲染 1440x810（480x270 的整數 3 倍），放大後像素邊緣與文字都銳利 */
+    image-rendering: auto;
   }
   .mute {
-    position: absolute; top: 10px; right: 10px; z-index: 8;
-    min-height: 38px; min-width: 76px; padding: 7px 14px;
-    border-radius: 999px; border: 2px solid rgba(255,190,90,.85);
+    position: absolute; top: 1.25cqw; right: 1.25cqw; z-index: 8;
+    min-height: max(34px, 4.75cqw); min-width: max(68px, 9.5cqw); padding: 0.875cqw 1.75cqw;
+    border-radius: 999px; border: max(2px, 0.25cqw) solid rgba(255,190,90,.85);
     background: rgba(24,14,8,.72); color: #ffd98a;
-    font: 700 14px/1 inherit; cursor: pointer;
+    font-family: inherit; font-weight: 700; font-size: max(13px, 1.75cqw); line-height: 1; cursor: pointer;
   }
   .mute:active { transform: scale(.96); }
-  .touch { position: absolute; inset: auto 0 0 0; z-index: 5; display: flex; justify-content: space-between; padding: 0 12px 12px; pointer-events: none; }
+  .touch { position: absolute; inset: auto 0 0 0; z-index: 5; display: flex; justify-content: space-between; padding: 0 1.5cqw 1.5cqw; pointer-events: none; }
   .frame.overlayState .touch, .frame.endingState .touch { display: none; }
-  .touch .group { display: flex; gap: 10px; }
+  .touch .group { display: flex; gap: 1.25cqw; }
   .tbtn {
     pointer-events: auto;
-    width: 58px; height: 58px; border-radius: 50%;
-    border: 2px solid rgba(255,205,120,.6);
+    width: max(48px, 7.25cqw); height: max(48px, 7.25cqw); border-radius: 50%;
+    border: max(2px, 0.25cqw) solid rgba(255,205,120,.6);
     background: rgba(20,12,20,.34); color: #ffe2a8;
-    font-size: 22px; line-height: 1; cursor: pointer;
+    font-size: max(19px, 2.75cqw); line-height: 1; cursor: pointer;
     display: grid; place-items: center; touch-action: none;
   }
   .tbtn.on { background: rgba(255,140,50,.75); color: #fff7e6; }
-  .tbtn.atk { font-size: 20px; font-weight: 800; color: #ffb3c8; border-color: rgba(255,150,180,.65); }
+  .tbtn.atk { font-size: max(18px, 2.5cqw); font-weight: 800; color: #ffb3c8; border-color: rgba(255,150,180,.65); }
   /* 完成對話框下緣在畫面高度 180/270 ≈ 66.7% 處；按鈕置中放在它正下方、框內 */
   .endingBtns {
-    position: absolute; left: 50%; top: calc(66.7% + 10px);
+    position: absolute; left: 50%; top: calc(66.7% + 1.25cqw);
     transform: translateX(-50%); z-index: 6;
-    display: none; gap: 10px; align-items: center; justify-content: center;
+    display: none; gap: 1.25cqw; align-items: center; justify-content: center;
     max-width: 96%;
   }
   .endingBtns.show { display: flex; }
   .restart, .endingMenu {
-    min-height: 46px; padding: 11px 26px; border-radius: 999px;
-    border: 2px solid #ffd98a; background: #b8321f; color: #fff3d6;
-    font: 800 17px/1 inherit; cursor: pointer;
+    min-height: 5.75cqw; padding: 1.375cqw 3.25cqw; border-radius: 999px;
+    border: max(2px, 0.25cqw) solid #ffd98a; background: #b8321f; color: #fff3d6;
+    font-family: inherit; font-weight: 800; font-size: 2.125cqw; line-height: 1; cursor: pointer;
     box-shadow: 0 6px 20px rgba(0,0,0,.5);
     white-space: nowrap;
   }
@@ -77,66 +82,73 @@
   .overlay {
     position: absolute; inset: 0; z-index: 7;
     display: none; align-items: center; justify-content: center;
-    background: rgba(8,6,20,.52); padding: 10px;
+    background: rgba(8,6,20,.52); padding: 1.25cqw;
   }
   .overlay.show { display: flex; }
   .panel {
     background: rgba(30,16,28,.96);
-    border: 3px solid #ffd98a; border-radius: 16px;
-    padding: 16px 28px 14px; text-align: center;
+    border: max(2px, 0.375cqw) solid #ffd98a; border-radius: 2cqw;
+    padding: 2cqw 3.5cqw 1.75cqw; text-align: center;
     box-shadow: 0 14px 44px rgba(0,0,0,.65);
     max-width: 94%; max-height: 96%; overflow-y: auto;
   }
   .panel h1 {
-    margin: 0 0 2px; color: #ffe9b8; letter-spacing: 2px;
-    font-size: clamp(21px, 4.6vw, 38px); line-height: 1.25;
+    margin: 0 0 0.25cqw; color: #ffe9b8; letter-spacing: 0.25cqw;
+    font-size: 4.75cqw; line-height: 1.25;
     text-shadow: 0 3px 0 #571d10;
   }
-  .panel h2 { margin: 0 0 12px; color: #ffe9b8; font-size: clamp(20px, 4vw, 30px); letter-spacing: 4px; }
-  .sub { margin: 0 0 12px; color: #ffd166; font-weight: 700; font-size: clamp(12px, 2vw, 15px); }
-  .modeRow { display: flex; gap: 12px; justify-content: center; margin-bottom: 12px; }
+  .panel h2 { margin: 0 0 1.5cqw; color: #ffe9b8; font-size: 3.75cqw; letter-spacing: 0.5cqw; }
+  .sub { margin: 0 0 1.5cqw; color: #ffd166; font-weight: 700; font-size: 1.875cqw; }
+  .modeRow { display: flex; gap: 1.5cqw; justify-content: center; margin-bottom: 1.5cqw; }
   .modeBtn {
-    min-width: 124px; padding: 9px 14px; border-radius: 12px; cursor: pointer;
-    border: 2px solid rgba(255,217,138,.5);
+    min-width: 15.5cqw; padding: 1.125cqw 1.75cqw; border-radius: 1.5cqw; cursor: pointer;
+    border: max(2px, 0.25cqw) solid rgba(255,217,138,.5);
     background: rgba(255,255,255,.06); color: #ffe9c4;
-    font: 800 19px/1.2 inherit;
+    font-family: inherit; font-weight: 800; font-size: 2.375cqw; line-height: 1.2;
   }
-  .modeBtn small { display: block; margin-top: 3px; font-size: 11px; font-weight: 600; color: #cfd4ff; }
+  .modeBtn small { display: block; margin-top: 0.375cqw; font-size: 1.375cqw; font-weight: 600; color: #cfd4ff; }
   .modeBtn.sel {
     background: #b8321f; border-color: #ffd98a; color: #fff3d6;
     box-shadow: 0 0 0 2px rgba(255,217,138,.4), 0 6px 18px rgba(0,0,0,.45);
   }
   .modeBtn.sel small { color: #ffe9b8; }
   .bigBtn {
-    min-height: 48px; padding: 12px 42px; border-radius: 999px; cursor: pointer;
-    border: 2px solid #ffd98a; background: #2e7d6b; color: #fff7e6;
-    font: 800 19px/1 inherit; box-shadow: 0 6px 20px rgba(0,0,0,.5);
+    min-height: 6cqw; padding: 1.5cqw 5.25cqw; border-radius: 999px; cursor: pointer;
+    border: max(2px, 0.25cqw) solid #ffd98a; background: #2e7d6b; color: #fff7e6;
+    font-family: inherit; font-weight: 800; font-size: 2.375cqw; line-height: 1; box-shadow: 0 6px 20px rgba(0,0,0,.5);
   }
   .bigBtn:active { transform: scale(.97); }
-  .menuBtns { display: flex; flex-direction: column; gap: 10px; align-items: stretch; min-width: 230px; }
+  .menuBtns { display: flex; flex-direction: column; gap: 1.25cqw; align-items: stretch; min-width: 28.75cqw; }
   .pbtn {
-    min-height: 46px; padding: 11px 22px; border-radius: 999px; cursor: pointer;
-    border: 2px solid rgba(255,217,138,.55);
+    min-height: 5.75cqw; padding: 1.375cqw 2.75cqw; border-radius: 999px; cursor: pointer;
+    border: max(2px, 0.25cqw) solid rgba(255,217,138,.55);
     background: rgba(255,255,255,.06); color: #ffe9c4;
-    font: 800 17px/1 inherit; white-space: nowrap;
+    font-family: inherit; font-weight: 800; font-size: 2.125cqw; line-height: 1; white-space: nowrap;
   }
   .pbtn.sel { background: #b8321f; border-color: #ffd98a; color: #fff3d6; box-shadow: 0 0 0 2px rgba(255,217,138,.4); }
-  .autoRow { display: flex; gap: 8px; justify-content: center; align-items: center; margin-bottom: 12px; }
-  .autoRow .autoLabel { font-size: 13px; font-weight: 800; color: #ffd98a; }
+  .autoRow { display: flex; gap: 1cqw; justify-content: center; align-items: center; margin-bottom: 1.5cqw; }
+  .autoRow .autoLabel { font-size: 1.625cqw; font-weight: 800; color: #ffd98a; }
   .autoBtn {
-    min-height: 36px; padding: 7px 16px; border-radius: 999px; cursor: pointer;
-    border: 2px solid rgba(255,217,138,.5);
+    min-height: 4.5cqw; padding: 0.875cqw 2cqw; border-radius: 999px; cursor: pointer;
+    border: max(2px, 0.25cqw) solid rgba(255,217,138,.5);
     background: rgba(255,255,255,.06); color: #ffe9c4;
-    font: 800 14px/1 inherit;
+    font-family: inherit; font-weight: 800; font-size: 1.75cqw; line-height: 1;
   }
   .autoBtn.sel { background: #2e7d6b; border-color: #7ae0c3; color: #eafff6; box-shadow: 0 0 0 2px rgba(122,224,195,.35); }
-  .controls { margin: 10px 0 0; font-size: 12px; line-height: 1.7; color: #cfd4ff; }
+  .controls { margin: 1.25cqw 0 0; font-size: 1.5cqw; line-height: 1.7; color: #cfd4ff; }
   .controls b { color: #ffd98a; }
-  .hint { margin: 0; text-align: center; font-size: 14px; line-height: 1.6; color: #cfd4ff; max-width: 800px; }
+  .hint { margin: 0; text-align: center; font-size: 14px; line-height: 1.6; color: #cfd4ff; max-width: min(80vw, calc(80dvh * 16 / 9)); }
   .hint b { color: #ffd98a; }
+  /* 手機小螢幕：80vw 太小不好操作，改用 96vw（高度仍受限），等比例縮小不溢出 */
+  @media (max-width: 700px) {
+    .frame { width: min(96vw, calc(84dvh * 16 / 9)); }
+    .hint { max-width: 96vw; }
+  }
   @media (max-width: 560px) {
     body { justify-content: flex-start; padding-top: 10px; }
+    .mute { top: 8px; right: 8px; min-height: 34px; min-width: 68px; padding: 6px 12px; font-size: 13px; }
     .tbtn { width: 48px; height: 48px; font-size: 19px; }
+    .tbtn.atk { font-size: 18px; }
     .touch { padding: 0 8px 8px; }
     .touch .group { gap: 8px; }
     .hint { font-size: 13px; }
@@ -165,7 +177,7 @@
 </head>
 <body>
   <div class="frame overlayState" id="frame">
-    <canvas id="game" width="800" height="450" aria-label="臺灣夜市橫向捲軸遊戲畫面"></canvas>
+    <canvas id="game" width="1440" height="810" aria-label="臺灣夜市橫向捲軸遊戲畫面"></canvas>
     <button class="mute" id="muteBtn" type="button" aria-label="切換音樂">🔊 音樂</button>
     <div class="touch" aria-hidden="false">
       <div class="group">
@@ -224,7 +236,7 @@
   ctx.imageSmoothingEnabled = false;
 
   var W = 480, H = 270, WORLD = 1920, GROUND = 234;
-  var SCALE = 800 / 480;
+  var SCALE = 1440 / 480;  // 內部渲染 1440x810 = 480x270 整數 3 倍，放大仍銳利
   var GOAL_X = 1836;
   var FOOD_TYPES = ["tea", "chicken", "candy", "sausage", "steak"];
 
