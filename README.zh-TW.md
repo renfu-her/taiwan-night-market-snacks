@@ -10,6 +10,9 @@
 再打倒三位食物 BOSS：大雞排王、大香腸王、大牛排王。
 
 使用 [pixelcore](https://github.com/xikhar/pixelcore) skill 建立。
+姊妹作：[Taiwan Night Market FPS](https://github.com/renfu-her/taiwan-night-market-fps)
+（DOOM 風格第一人稱版，可以直接在瀏覽器玩：
+https://renfu-her.github.io/taiwan-night-market-fps/）。
 
 ## DEMO 畫面
 
