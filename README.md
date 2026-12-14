@@ -4,7 +4,7 @@ English | [繁體中文](README.zh-TW.md)
 
 **臺灣夜市橫向捲軸** — a side-scrolling pixel game set in a Taiwan night market.
 
-Current version: **v0.2.0** (2026-12-13)
+Current version: **v0.2.1** (2026-12-14)
 
 Run through the night market, collect randomly generated snacks, fight enemies
 with night-market weapons, heal up with bubble tea, and take down three food
@@ -26,7 +26,7 @@ Ending screen after defeating all three bosses — total score 13350,
 
 ## Current status
 
-v0.2.0 is playable and feature-complete for its current scope:
+v0.2.1 is playable and feature-complete for its current scope:
 
 - Main menu with 1P / 2P selection and a Start button
 - Three levels, each with its own boss
@@ -41,7 +41,7 @@ v0.2.0 is playable and feature-complete for its current scope:
 - Synthesized music and sound effects (Web Audio, no audio files)
 - Touch controls on mobile
 
-The playable v0.2.0 build lives in this repository as a single self-contained
+The playable v0.2.1 build lives in this repository as a single self-contained
 file, `index.html` (exported from the hosted web artifact in Muse where the
 game was developed). To play it, open `index.html` in a browser, or serve
 this folder with any static file server, for example:
@@ -196,6 +196,9 @@ Honest build history:
    Congratulations / Winner / credits ending, healing items, four
    night-market weapons usable alongside stomping, weapon selection with an
    inventory, and Auto attack on by default with a setting to turn it off.
+6. **v0.2.1** (2026-12-14) — each boss got a completely distinct appearance
+   (wide golden chicken cutlet, coiled red-brown sausage, thick marbled
+   steak), verified with close-up screenshots of all three bosses.
 
 Each feature was checked with automated logic tests (for example: stomping
 vs. weapon damage on enemies and bosses, healing capped at 5 hearts, Auto
