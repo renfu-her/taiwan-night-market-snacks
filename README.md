@@ -11,6 +11,8 @@ with night-market weapons, heal up with bubble tea, and take down three food
 bosses: the Chicken Cutlet King, the Sausage King, and the Steak King.
 
 Built with the [pixelcore](https://github.com/xikhar/pixelcore) skill.
+
+Play in the browser: https://renfu-her.github.io/taiwan-night-market-snacks/
 Companion game: [Taiwan Night Market FPS](https://github.com/renfu-her/taiwan-night-market-fps)
 (the DOOM-style first-person version, playable in the browser at
 https://renfu-her.github.io/taiwan-night-market-fps/).
